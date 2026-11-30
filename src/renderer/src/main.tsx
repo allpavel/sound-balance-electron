@@ -26,9 +26,22 @@ import { Toaster } from "sonner";
 import { store } from "./store/store";
 import { appTheme } from "./theme/appTheme";
 
-const queryClient = new QueryClient();
+/**
+ * Query client for renderer-side mutations (tracks/collections repositories).
+ */
+const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
+		mutations: { retry: 0 },
+	},
+});
 
-const root = document.getElementById("root") as HTMLElement;
+const root = document.getElementById("root");
+if (root === null) {
+	throw new Error(
+		"Sound Balance failed to start: #root mount node is missing from index.html.",
+	);
+}
 
 createRoot(root).render(
 	<StrictMode>
