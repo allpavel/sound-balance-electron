@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import { createTheme, MantineProvider } from "@mantine/core";
+import { MantineProvider } from "@mantine/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -24,10 +24,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider as RTKProvider } from "react-redux";
 import { Toaster } from "sonner";
 import { store } from "./store/store";
-
-const theme = createTheme({
-	cursorType: "pointer",
-});
+import { appTheme } from "./theme/appTheme";
 
 const queryClient = new QueryClient();
 
@@ -37,7 +34,7 @@ createRoot(root).render(
 	<StrictMode>
 		<QueryClientProvider client={queryClient}>
 			<RTKProvider store={store}>
-				<MantineProvider theme={theme}>
+				<MantineProvider theme={appTheme}>
 					<App />
 					<Toaster richColors closeButton position="bottom-right" />
 				</MantineProvider>
