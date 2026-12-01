@@ -15,26 +15,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import { MantineProvider } from "@mantine/core";
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "@mantine/core/styles.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Provider as RTKProvider } from "react-redux";
-import { Toaster } from "sonner";
-import { store } from "./store/store";
-import { appTheme } from "./theme/appTheme";
-
-/**
- * Query client for renderer-side mutations (tracks/collections repositories).
- */
-const queryClient = new QueryClient({
-	defaultOptions: {
-		queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
-		mutations: { retry: 0 },
-	},
-});
 
 const root = document.getElementById("root");
 if (root === null) {
@@ -45,13 +30,6 @@ if (root === null) {
 
 createRoot(root).render(
 	<StrictMode>
-		<QueryClientProvider client={queryClient}>
-			<RTKProvider store={store}>
-				<MantineProvider theme={appTheme}>
-					<App />
-					<Toaster richColors closeButton position="bottom-right" />
-				</MantineProvider>
-			</RTKProvider>
-		</QueryClientProvider>
+		<App />
 	</StrictMode>,
 );
