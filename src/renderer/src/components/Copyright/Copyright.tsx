@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Text } from "@mantine/core";
+import { Flex, Text } from "@mantine/core";
 import { palette } from "@renderer/theme/tokens";
+import { CopyrightIcon } from "lucide-react";
 import type { JSX } from "react";
 
 /**
@@ -29,8 +30,15 @@ export default function Copyright(): JSX.Element {
 	const currentYear = new Date().getFullYear();
 
 	return (
-		<Text fz="xs" style={{ color: palette.inkSecondary }}>
-			&copy; {currentYear} Pavel Alloyarov. All rights reserved
+		<Text
+			fz="xs"
+			style={{
+				color: palette.inkSecondary,
+			}}
+		>
+			<Flex gap={"xs"} align={"center"}>
+				<CopyrightIcon /> {currentYear} Pavel Alloyarov. All rights reserved
+			</Flex>
 		</Text>
 	);
 }
