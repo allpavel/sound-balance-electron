@@ -33,12 +33,13 @@ import Copyright from "@renderer/components/Copyright/Copyright";
 import DeleteButton from "@renderer/components/DeleteButton/DeleteButton";
 import DropdownMenu from "@renderer/components/DropdownMenu/DropdownMenu";
 import BatchProgressPanel from "@renderer/components/ProcessingSummary/BatchProgressPanel";
+import Settings from "@renderer/components/Settings/Settings";
 import StartProcessing from "@renderer/components/StartProcessing/StartProcessing";
 import TableComponent from "@renderer/components/Table/Table";
 import { useAppDispatch } from "@renderer/hooks/useAppDispatch";
 import { getSettings } from "@renderer/store/slices/settingsSlice";
 import { palette } from "@renderer/theme/tokens";
-import { AudioLines, PanelLeft, Settings } from "lucide-react";
+import { AudioLines, PanelLeft } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
@@ -106,17 +107,9 @@ export function AppShellLayout(): JSX.Element {
 					<Group gap="sm" wrap="nowrap">
 						<AddButton />
 						<DeleteButton />
-						<Divider
-							orientation="vertical"
-							h={24}
-							color={palette.borderDecorative}
-						/>
+						<Divider orientation="vertical" color={palette.borderDecorative} />
 						<StartProcessing />
-						<Divider
-							orientation="vertical"
-							h={24}
-							color={palette.borderDecorative}
-						/>
+						<Divider orientation="vertical" color={palette.borderDecorative} />
 						<Settings />
 						<DropdownMenu />
 					</Group>
