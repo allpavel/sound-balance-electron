@@ -20,6 +20,7 @@ import { Flex, Title } from "@mantine/core";
 import DeleteCollection from "@renderer/components/Collections/components/DeleteCollection/DeleteCollection";
 import EditCollectionTitle from "@renderer/components/Collections/components/EditCollectionTitle/EditCollectionTitle";
 import { useAppSelector } from "@renderer/hooks/useAppSelector";
+import { SYSTEM_COLLECTION_TITLE } from "@shared/constants";
 
 /**
  * Page heading: the active collection's name plus its management actions.
@@ -32,7 +33,7 @@ export function CollectionTitle() {
 	return (
 		<Flex mb="lg" align="center" gap="sm" justify="space-between">
 			<Title order={1}>{collection.title}</Title>
-			{collection.title !== "All" && (
+			{collection.title !== SYSTEM_COLLECTION_TITLE && (
 				<Flex
 					align="center"
 					gap={4}
