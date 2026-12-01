@@ -25,6 +25,7 @@ import {
 	Table,
 	Text,
 	TextInput,
+	VisuallyHidden,
 } from "@mantine/core";
 import ColumnSelect from "@renderer/components/ColumnSelect/ColumnSelect";
 import FilterSelect from "@renderer/components/FilterSelect/FilterSelect";
@@ -333,9 +334,11 @@ export default function TableComponent() {
 						verticalSpacing="sm"
 						withTableBorder={false}
 					>
-						<Table.Caption className="visually-hidden">
-							Audio tracks in collection “{activeCollection.title}”. Column
-							headers provide sorting and filtering controls.
+						<Table.Caption>
+							<VisuallyHidden>
+								Audio tracks in collection “{activeCollection.title}”. Column
+								headers provide sorting and filtering controls.
+							</VisuallyHidden>
 						</Table.Caption>
 						<Table.Thead>
 							{table.getHeaderGroups().map((group) => (

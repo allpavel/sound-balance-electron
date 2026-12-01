@@ -1,22 +1,3 @@
-/*
- * sound-balance-electron
- * Copyright (C) 2026 Pavel Alloyarov
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
-/* Light scheme */
 :root[data-mantine-color-scheme="light"] {
 	/* App canvas: soft warm neutral instead of pure white (eye strain). */
 	--mantine-color-body: #f6f4f0;
@@ -46,30 +27,9 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
-/* Keep OS text selection legible on the warm canvas. */
 ::selection {
 	background-color: #b9dcd3;
 	color: #292521;
-}
-
-/* ---------- Utilities ---------- */
-
-/**
- * Screen-reader-only content (labels for icon-only controls, live-region
- * duplicates, failure reasons). Standard clip technique — remains in the
- * accessibility tree, invisible on screen.
- */
-.visually-hidden {
-	position: absolute !important;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip: rect(0 0 0 0);
-	clip-path: inset(50%);
-	white-space: nowrap;
-	border: 0;
 }
 
 /** Modals that present copyable output keep text selectable. */
@@ -77,7 +37,7 @@ body {
 	user-select: text;
 }
 
-/* ---------- Skip link ---------- */
+/* ---------- Operable: skip link ---------- */
 
 /**
  * First focusable element in the DOM. Hidden off-canvas until focused via
@@ -109,23 +69,12 @@ body {
 	outline-offset: 3px;
 }
 
-/* ---------- Universal focus indicator ---------- */
-
-/**
- * Mantine renders its own focus ring; this global `:focus-visible` outline is
- * a second layer guaranteeing that EVERY focusable element — including plain
- * anchors and future custom controls — shows a >= 3:1 indicator on keyboard
- * navigation (WCAG 2.4.7 / 2.4.11).
- */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
 	outline: 3px solid #0f766e;
 	outline-offset: 2px;
 	border-radius: 4px;
 }
 
-/* ---------- Animations ---------- */
-
-/** Slow opacity breath for the "Processing" badge dot. ~0.42 Hz. */
 @keyframes sb-pulse {
 	0%,
 	100% {
@@ -169,7 +118,7 @@ body {
 	}
 }
 
-/* ---------- Data table ---------- */
+/* ---------- Data table (soft layering) ---------- */
 
 .sb-surface-card {
 	background-color: #fdfcf9;

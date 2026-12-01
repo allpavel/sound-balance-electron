@@ -24,6 +24,7 @@ import {
 	Pill,
 	PillsInput,
 	useCombobox,
+	VisuallyHidden,
 } from "@mantine/core";
 import type { ColumnVisibilityState } from "@tanstack/react-table";
 import { useMemo } from "react";
@@ -101,9 +102,9 @@ export default function ColumnSelect({
 					/>
 					<span>
 						{column.header}
-						<span className="visually-hidden">
+						<VisuallyHidden>
 							{isVisible ? " (visible)" : " (hidden)"}
-						</span>
+						</VisuallyHidden>
 					</span>
 				</Group>
 			</Combobox.Option>

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Button, Modal, Table, Text } from "@mantine/core";
+import { Button, Modal, Table, Text, VisuallyHidden } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { palette } from "@renderer/theme/tokens";
 import type { Metadata } from "@shared/schemas/track.schema";
@@ -69,7 +69,9 @@ function MetadataSection({
 					horizontalSpacing="sm"
 					fz="sm"
 				>
-					<Table.Caption className="visually-hidden">{caption}</Table.Caption>
+					<Table.Caption>
+						<VisuallyHidden>{caption}</VisuallyHidden>
+					</Table.Caption>
 					<Table.Thead>
 						<Table.Tr>
 							<Table.Th scope="col" style={{ width: "38%" }}>

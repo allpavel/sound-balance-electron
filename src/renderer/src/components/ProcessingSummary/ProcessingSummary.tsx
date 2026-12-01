@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Group, Progress, Text } from "@mantine/core";
+import { Group, Progress, Text, VisuallyHidden } from "@mantine/core";
 import { getStatusPresentation } from "@renderer/components/StatusBadge/statusPresentation";
 import { palette } from "@renderer/theme/tokens";
 import type { JSX } from "react";
@@ -143,9 +143,11 @@ export default function ProcessingSummary({
 
 			{/* Polite live region: re-announced whenever counts change. Polite
 			    (not assertive) so it never interrupts the user's current task. */}
-			<p aria-live="polite" className="visually-hidden">
-				Batch progress: {finished} of {summary.total} finished,{" "}
-				{summary.processing} processing, {summary.failed} failed.
+			<p aria-live="polite">
+				<VisuallyHidden>
+					Batch progress: {finished} of {summary.total} finished,{" "}
+					{summary.processing} processing, {summary.failed} failed.
+				</VisuallyHidden>
 			</p>
 		</section>
 	);
