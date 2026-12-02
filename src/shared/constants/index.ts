@@ -72,16 +72,6 @@ export const MIN_YEAR = 1000;
 export const MAX_YEAR = 9999;
 
 /**
- * Pattern matching C0 control characters (U+0000–U+001F) and U+007F (DEL).
- *
- * Used to sanitize path segments before string interpolation, preventing
- * log injection and terminal escape-sequence attacks when hostile payloads
- * contain control characters in field names or array indices.
- */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: Intentional pattern to strip malicious control characters and block injection attacks.
-export const CONTROL_CHAR_PATTERN = /[\x00-\x1F\x7F]/g;
-
-/**
  * Default number of tracks processed in a single IndexedDB transaction
  * during `addMany`.
  */
@@ -114,3 +104,37 @@ export const REQUIRED_FIELD_MESSAGE = "This field is required";
 export const CONTROL_CHAR_DETECT_PATTERN = new RegExp(
 	CONTROL_CHAR_PATTERN.source,
 );
+/** Copy for a guarded read rejected by argument/data validation. */
+export const TRACK_READ_VALIDATION_MESSAGE =
+	"Stored track data failed validation and could not be displayed.";
+
+/** Copy for a guarded read that failed on the storage engine (incl. DB open failures). */
+export const TRACK_READ_STORAGE_MESSAGE =
+	"The local music database is unavailable, so tracks could not be loaded.";
+
+/** Copy for a guarded read that failed for an unclassified reason. */
+export const TRACK_READ_UNKNOWN_MESSAGE = "Unable to load track data.";
+
+/** Toast shown when a `setActiveCollection` payload is rejected at the store gate. */
+export const INVALID_ACTIVE_COLLECTION_TOAST =
+	"The selected collection is invalid and was not activated.";
+
+/** Fallback heading rendered instead of a crashed subtree. */
+export const RENDER_CRASH_TITLE = "Something went wrong";
+
+/** Fallback body copy; reassures the persisted library is untouched. */
+export const RENDER_CRASH_MESSAGE =
+	"An unexpected error occurred while rendering this view. Your library data is unaffected.";
+
+/** Fallback recovery action label (full renderer reload). */
+export const RENDER_CRASH_RELOAD_LABEL = "Reload application";
+
+/** Stable sonner identity so repeated invalid dispatches
+ *  replace one toast instead of stacking.
+ */
+export const INVALID_ACTIVE_COLLECTION_TOAST_ID = "collection:invalid-payload";
+
+/**
+ * Maximum number of missing collection IDs to display in the error message.
+ */
+export const MAX_DISPLAY_MISSING = 5;
