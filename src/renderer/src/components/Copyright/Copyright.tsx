@@ -30,15 +30,15 @@ export default function Copyright(): JSX.Element {
 	const currentYear = new Date().getFullYear();
 
 	return (
-		<Text
-			fz="xs"
-			style={{
-				color: palette.inkSecondary,
-			}}
-		>
-			<Flex gap={"xs"} align={"center"}>
+		<Flex gap={"xs"} align={"center"}>
+			<Text
+				fz="xs"
+				style={{
+					color: palette.inkSecondary,
+				}}
+			>
 				<CopyrightIcon /> {currentYear} Pavel Alloyarov. All rights reserved
-			</Flex>
-		</Text>
+			</Text>
+		</Flex>
 	);
 }
