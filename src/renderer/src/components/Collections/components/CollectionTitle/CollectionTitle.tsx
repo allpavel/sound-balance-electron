@@ -20,15 +20,26 @@ import { Flex, Title } from "@mantine/core";
 import DeleteCollection from "@renderer/components/Collections/components/DeleteCollection/DeleteCollection";
 import EditCollectionTitle from "@renderer/components/Collections/components/EditCollectionTitle/EditCollectionTitle";
 import { useAppSelector } from "@renderer/hooks/useAppSelector";
+import { SYSTEM_COLLECTION_TITLE } from "@shared/constants";
 
+/**
+ * Page heading: the active collection's name plus its management actions.
+ *
+ * @returns The collection heading row.
+ */
 export function CollectionTitle() {
 	const collection = useAppSelector((state) => state.activeCollection);
 
 	return (
-		<Flex mb={"sm"} align={"center"} gap={"sm"}>
+		<Flex mb="lg" align="center" gap="sm" justify="space-between">
 			<Title order={1}>{collection.title}</Title>
-			{collection.title !== "All" && (
-				<Flex align={"center"}>
+			{collection.title !== SYSTEM_COLLECTION_TITLE && (
+				<Flex
+					align="center"
+					gap={4}
+					role="group"
+					aria-label={`Actions for collection “${collection.title}”`}
+				>
 					<EditCollectionTitle />
 					<DeleteCollection />
 				</Flex>

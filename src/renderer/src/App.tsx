@@ -15,58 +15,56 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import { AppShell, Flex, Group } from "@mantine/core";
-import AddButton from "@renderer/components/AddButton/AddButton";
-import CollectionsList from "@renderer/components/Collections/components/CollectionsList/CollectionsList";
-import { CollectionTitle } from "@renderer/components/Collections/components/CollectionTitle/CollectionTitle";
-import Copyright from "@renderer/components/Copyright/Copyright";
-import DeleteButton from "@renderer/components/DeleteButton/DeleteButton";
-import Settings from "@renderer/components/Settings/Settings";
-import StartProcessing from "@renderer/components/StartProcessing/StartProcessing";
-import TableComponent from "@renderer/components/Table/Table";
-import { useAppDispatch } from "@renderer/hooks/useAppDispatch";
-import { loadSelectedTracks } from "@renderer/store/slices/selectedTracksSlice";
-import { getSettings } from "@renderer/store/slices/settingsSlice";
-import { useEffect } from "react";
-import DropdownMenu from "./components/DropdownMenu/DropdownMenu";
 
-function App(): React.JSX.Element {
-	const dispatch = useAppDispatch();
+import { MantineProvider } from "@mantine/core";
+import SkipLink from "@renderer/components/SkipLink/SkipLink";
+import { store } from "@renderer/store/store";
+import { appTheme } from "@renderer/theme/appTheme";
+import { palette, shadows } from "@renderer/theme/tokens";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { JSX } from "react";
+import { Provider } from "react-redux";
+import { Toaster } from "sonner";
+import { AppShellLayout } from "./AppLayout";
 
-	useEffect(() => {
-		dispatch(getSettings());
-		dispatch(loadSelectedTracks());
-	}, [dispatch]);
+/**
+ * Query client for renderer-side mutations (tracks/collections repositories).
+ */
+const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
+		mutations: { retry: 0 },
+	},
+});
 
+/**
+ * Application root: provider composition + shell + toast outlet.
+ *
+ * @returns The provider tree with the application shell.
+ */
+export default function App(): JSX.Element {
 	return (
-		<AppShell
-			padding="md"
-			header={{ height: 60 }}
-			navbar={{ breakpoint: "sm", width: 150 }}
-		>
-			<AppShell.Header p={"sm"}>
-				<Group justify="space-between">
-					<Group gap={"md"}>
-						<AddButton />
-						<Settings />
-						<DeleteButton />
-						<DropdownMenu />
-					</Group>
-					<StartProcessing />
-				</Group>
-			</AppShell.Header>
-			<CollectionsList />
-			<AppShell.Main>
-				<CollectionTitle />
-				<TableComponent />
-			</AppShell.Main>
-			<AppShell.Footer>
-				<Flex justify={"center"} p={"md"}>
-					<Copyright />
-				</Flex>
-			</AppShell.Footer>
-		</AppShell>
+		<MantineProvider theme={appTheme} defaultColorScheme="light">
+			<Provider store={store}>
+				<QueryClientProvider client={queryClient}>
+					<SkipLink />
+					<AppShellLayout />
+					<Toaster
+						position="bottom-right"
+						theme="light"
+						closeButton
+						toastOptions={{
+							style: {
+								background: palette.surface,
+								border: `1px solid ${palette.borderDecorative}`,
+								color: palette.inkPrimary,
+								borderRadius: 10,
+								boxShadow: shadows.lg,
+							},
+						}}
+					/>
+				</QueryClientProvider>
+			</Provider>
+		</MantineProvider>
 	);
 }
-
-export default App;
