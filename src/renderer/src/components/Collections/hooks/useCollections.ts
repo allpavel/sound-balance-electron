@@ -80,7 +80,7 @@ export function useCollections() {
 	});
 
 	return {
-		collections: collections ?? [],
+		collections: collections?.ok ?? [],
 		isLoading: collections === undefined,
 		addCollectionState: createMutationState(addMutation),
 		updateCollectionState: createMutationState(updateMutation),

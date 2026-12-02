@@ -100,10 +100,30 @@ export const MAX_COLLECTION_TITLE_LENGTH = 120;
 /** User-facing copy for a missing required field. */
 export const REQUIRED_FIELD_MESSAGE = "This field is required";
 
+/**
+ * Characters replaced by {@link sanitizeControlChars}.
+ *
+ * Scope (Zero Trust: every rendered segment is assumed hostile — e.g.
+ * attacker-controlled object keys surfacing through strict-mode Zod
+ * issue paths, or symbol descriptions):
+ * - C0 controls `\x00`–`\x1F` (NUL, ESC, CR, LF, …)
+ * - DEL `\x7F`
+ * - C1 controls `\u0080`–`\u009F` (incl. CSI `\u009B`, honored by several
+ *   terminal emulators)
+ * - Bidirectional embeddings/overrides/isolates `\u202A`–`\u202E` and
+ *   `\u2066`–`\u2069` (RLO/RLI-class text spoofing)
+ *
+ * Deliberately excluded: RLM/LRM (`\u200E`/`\u200F`) and ALM (`\u061C`) —
+ * legitimate direction marks common in real Arabic/Hebrew content and not
+ * spoofing-capable on their own.
+ */
+// biome-ignore-start lint/suspicious/noControlCharactersInRegex: Intentional — this class exists to detect and replace exactly these characters (log-injection / terminal-escape / bidi-spoofing defense).
+export const CONTROL_CHARS =
+	/[\x00-\x1F\x7F\u0080-\u009F\u202A-\u202E\u2066-\u2069]/g;
+// biome-ignore-end lint/suspicious/noControlCharactersInRegex: Intentional
+
 /** Stateless C0/DEL detector for validation refinements (never `/g`). */
-export const CONTROL_CHAR_DETECT_PATTERN = new RegExp(
-	CONTROL_CHAR_PATTERN.source,
-);
+export const CONTROL_CHAR_DETECT_PATTERN = new RegExp(CONTROL_CHARS.source);
 /** Copy for a guarded read rejected by argument/data validation. */
 export const TRACK_READ_VALIDATION_MESSAGE =
 	"Stored track data failed validation and could not be displayed.";

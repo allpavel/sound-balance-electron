@@ -16,25 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/**
- * Characters replaced by {@link sanitizeControlChars}.
- *
- * Scope (Zero Trust: every rendered segment is assumed hostile — e.g.
- * attacker-controlled object keys surfacing through strict-mode Zod
- * issue paths, or symbol descriptions):
- * - C0 controls `\x00`–`\x1F` (NUL, ESC, CR, LF, …)
- * - DEL `\x7F`
- * - C1 controls `\u0080`–`\u009F` (incl. CSI `\u009B`, honored by several
- *   terminal emulators)
- * - Bidirectional embeddings/overrides/isolates `\u202A`–`\u202E` and
- *   `\u2066`–`\u2069` (RLO/RLI-class text spoofing)
- *
- * Deliberately excluded: RLM/LRM (`\u200E`/`\u200F`) and ALM (`\u061C`) —
- * legitimate direction marks common in real Arabic/Hebrew content and not
- * spoofing-capable on their own.
- */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: Intentional — this class exists to detect and replace exactly these characters (log-injection / terminal-escape / bidi-spoofing defense).
-const CONTROL_CHARS = /[\x00-\x1F\x7F\u0080-\u009F\u202A-\u202E\u2066-\u2069]/g;
+import { CONTROL_CHARS } from "@shared/constants";
 
 /**
  * Replacement for every unsafe character. Outside the `CONTROL_CHARS`

@@ -17,7 +17,8 @@
  */
 
 import z from "zod";
-import { nonEmptyStringSchema, targetCollectionIdSchema } from "./track.schema";
+import { nonEmptyStringSchema } from "./primitives.schema";
+import { targetCollectionIdSchema } from "./track.schema";
 
 /**
  * Runtime contract for the renderer's active-collection selection payload.
