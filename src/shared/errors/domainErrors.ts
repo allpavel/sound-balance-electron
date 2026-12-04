@@ -36,6 +36,10 @@ export const TrackErrorCode = {
 export type TrackErrorCode =
 	(typeof TrackErrorCode)[keyof typeof TrackErrorCode];
 
+/**
+ * A write collided with an existing primary key or unique `filePath`.
+ * Raised by batch pre-flight checks or mapped from an engine `ConstraintError`.
+ */
 export class ConflictError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.Conflict;
 	constructor(message: string) {
@@ -45,6 +49,10 @@ export class ConflictError extends Error {
 	}
 }
 
+/**
+ * A payload references collection ids that do not exist.
+ * Raised by the referential-integrity guard (pre-flight and in-transaction).
+ */
 export class ReferentialIntegrityError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.ReferentialIntegrity;
 	constructor(message: string) {
@@ -54,6 +62,9 @@ export class ReferentialIntegrityError extends Error {
 	}
 }
 
+/**
+ * Storage quota exceeded, or insufficient headroom for the estimated payload.
+ */
 export class StorageCapacityError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.StorageCapacity;
 	constructor(message: string) {
@@ -63,6 +74,10 @@ export class StorageCapacityError extends Error {
 	}
 }
 
+/**
+ * The storage engine is unusable or returned an unusable result
+ * (open/close/abort/version failures, non-string `bulkAdd` keys).
+ */
 export class StorageUnavailableError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.StorageUnavailable;
 	constructor(message: string) {
@@ -72,6 +87,10 @@ export class StorageUnavailableError extends Error {
 	}
 }
 
+/**
+ * An import payload exceeds `MAX_BATCH_PAYLOAD_SIZE`.
+ * Thrown pre-flight, before any write.
+ */
 export class PayloadLimitExceededError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.PayloadLimitExceeded;
 	constructor(message: string) {
@@ -97,6 +116,14 @@ export class ImportAbortedError extends Error {
 	readonly code: TrackErrorCode = TrackErrorCode.ImportAborted;
 	readonly partial: AddManyResult;
 	readonly progress: AddManyProgress;
+	/**
+	 * @param message  Human-readable summary including processed/total counts.
+	 * @param partial  Lane ids committed before the abort (prior batches plus
+	 *                 pre-batch `filePath`-dedupe skips).
+	 * @param progress Cumulative processed/total and lane counts at the abort.
+	 * @param cause    Underlying failure (domain storage error, mid-batch
+	 *                   `ReferentialIntegrityError`, or `AbortError`).
+	 */
 	constructor(
 		message: string,
 		partial: AddManyResult,
@@ -111,6 +138,7 @@ export class ImportAbortedError extends Error {
 	}
 }
 
+/** Every error type the tracks repository may throw; discriminate via `code`. */
 export type TrackRepositoryError =
 	| TrackValidationError
 	| ConflictError
