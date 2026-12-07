@@ -18,6 +18,25 @@
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
+import type { Plugin as VitePlugin } from "vite";
+
+const STRICT_SCRIPT_SRC = "script-src 'self'";
+const DEV_SCRIPT_SRC = "script-src 'self' 'unsafe-inline'";
+
+/**
+ * Relaxes `script-src` for the Vite dev server only.
+ *
+ * @returns A Vite plugin that rewrites the CSP meta tag during `serve`.
+ */
+function devCspPlugin(): VitePlugin {
+	return {
+		name: "sb:dev-csp",
+		apply: "serve",
+		transformIndexHtml(html: string): string {
+			return html.replace(STRICT_SCRIPT_SRC, DEV_SCRIPT_SRC);
+		},
+	};
+}
 
 export default defineConfig({
 	main: {
@@ -46,10 +65,8 @@ export default defineConfig({
 	renderer: {
 		resolve: {
 			tsconfigPaths: true,
-			alias: {
-				"@renderer": resolve("src/renderer/src"),
-			},
+			alias: { "@renderer": resolve("src/renderer/src") },
 		},
-		plugins: [react()],
+		plugins: [react(), devCspPlugin()],
 	},
 });
