@@ -36,6 +36,11 @@ import {
 	toAriaSort,
 	toSortState,
 } from "@renderer/components/Table/SortButton/SortButton";
+import {
+	describeTrack,
+	toTextCell,
+	toYearCell,
+} from "@renderer/components/Table/tableDisplay";
 import { useAppSelector } from "@renderer/hooks/useAppSelector";
 import { useTracks } from "@renderer/hooks/useTracks";
 import { palette } from "@renderer/theme/tokens";
@@ -77,21 +82,6 @@ const features = tableFeatures({
 	facetedUniqueValues: createFacetedUniqueValues(),
 });
 export type AppTableFeatures = typeof features;
-
-/**
- * Builds a screen-reader-friendly name for a track row, used by checkbox and
- * details-control labels so every row action is identifiable out of context.
- *
- * @param track - The row's track record.
- * @returns Title when present, otherwise the file name.
- */
-function describeTrack(track: Metadata): string {
-	const title = track.common.title;
-	if (typeof title === "string" && title.trim().length > 0) {
-		return title.trim();
-	}
-	return track.file;
-}
 
 /**
  * Track table screen: sortable column headers, per-row status badges and
@@ -194,25 +184,25 @@ export default function TableComponent() {
 		{
 			id: "artist",
 			header: "Artist",
-			accessorKey: "common.artist",
+			accessorFn: (row) => toTextCell(row.common.artist),
 			enableSorting: true,
 		},
 		{
 			id: "header",
 			header: "Title",
-			accessorKey: "common.title",
+			accessorFn: (row) => toTextCell(row.common.title),
 			enableSorting: true,
 		},
 		{
 			id: "album",
 			header: "Album",
-			accessorKey: "common.album",
+			accessorFn: (row) => toTextCell(row.common.album),
 			enableSorting: true,
 		},
 		{
 			id: "year",
 			header: "Year",
-			accessorFn: (row) => row.common.year?.toString(),
+			accessorFn: (row) => toYearCell(row.common.year),
 			enableSorting: true,
 		},
 		{
