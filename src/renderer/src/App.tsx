@@ -17,6 +17,7 @@
  */
 
 import { MantineProvider } from "@mantine/core";
+import { ErrorBoundary } from "@renderer/components/ErrorBoundary/ErrorBoundary";
 import SkipLink from "@renderer/components/SkipLink/SkipLink";
 import { store } from "@renderer/store/store";
 import { appTheme } from "@renderer/theme/appTheme";
@@ -40,6 +41,9 @@ const queryClient = new QueryClient({
 /**
  * Application root: provider composition + shell + toast outlet.
  *
+ * The shell subtree is wrapped in an error boundary. The toast outlet is
+ * mounted outside that boundary so notifications survive a shell crash.
+ *
  * @returns The provider tree with the application shell.
  */
 export default function App(): JSX.Element {
@@ -47,8 +51,10 @@ export default function App(): JSX.Element {
 		<MantineProvider theme={appTheme} defaultColorScheme="light">
 			<Provider store={store}>
 				<QueryClientProvider client={queryClient}>
-					<SkipLink />
-					<AppShellLayout />
+					<ErrorBoundary>
+						<SkipLink />
+						<AppShellLayout />
+					</ErrorBoundary>
 					<Toaster
 						position="bottom-right"
 						theme="light"
