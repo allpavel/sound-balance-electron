@@ -42,7 +42,7 @@ import { useDedupedToast } from "./useDedupedToast";
 import { useGuardedLiveQuery } from "./useGuardedLiveQuery";
 
 export type AddTracksPayload = {
-	tracks: Metadata[];
+	tracks: readonly unknown[];
 	options?: AddManyOptions;
 };
 
