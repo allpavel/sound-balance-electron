@@ -482,6 +482,7 @@ export const storedTrackSchema = z.discriminatedUnion("status", [
 ]);
 
 export const tracksArraySchema = z.array(trackInputSchema);
+export const storedTracksArraySchema = z.array(storedTrackSchema);
 
 const trackChangesFieldsSchema = z
 	.object({
