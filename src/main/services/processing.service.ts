@@ -28,8 +28,8 @@ import { getTrackTitle, isDirectory } from "@main/lib/utils";
 import { ProcessManager } from "@main/services/ffmpeg/processManager";
 import type { Data } from "@shared/schemas/data.schema";
 import type { Metadata, ProcessingStatus } from "@shared/schemas/track.schema";
-import { formatValidationIssues } from "@shared/utils";
-import { safeParseSettings, safeParseTrack } from "@shared/validators";
+import { formatValidationIssues, isPlainObject } from "@shared/utils";
+import { safeParseSettings, safeParseStoredTrack } from "@shared/validators";
 import type { IpcMainInvokeEvent } from "electron";
 import PQueue from "p-queue";
 import type { Failed } from "@/types";
@@ -59,9 +59,16 @@ export const processingState: ProcessingState = {
 	statusSeq: new Map(),
 };
 
+/**
+ * Derives a reportable id from an unvalidated track payload.
+ *
+ * @param rawTrack - Untrusted value from the IPC tracks array.
+ * @param index    - Position used when no usable id is present.
+ * @returns The row's id, or a positional placeholder.
+ */
 function extractTrackId(rawTrack: unknown, index: number): string {
-	if (typeof rawTrack === "object" && rawTrack !== null && "id" in rawTrack) {
-		const id = (rawTrack as Record<string, unknown>).id;
+	if (isPlainObject(rawTrack)) {
+		const id: unknown = rawTrack.id;
 		if (typeof id === "string" && id.trim().length > 0) {
 			return id;
 		}
@@ -121,7 +128,7 @@ export const startProcessing = async (
 	const skippedTracks: Failed[] = [];
 
 	for (const [index, rawTrack] of data.tracks.entries()) {
-		const trackResult = safeParseTrack(rawTrack);
+		const trackResult = safeParseStoredTrack(rawTrack);
 
 		if (trackResult.success) {
 			validTracks.push(trackResult.data);

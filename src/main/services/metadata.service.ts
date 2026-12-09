@@ -16,10 +16,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 import { getMetadata } from "@main/lib/metadata";
-import type { Metadata } from "@shared/schemas/track.schema";
+import type { IngestionMetadata } from "@shared/schemas/track.schema";
 import { parseFile } from "music-metadata";
 
-export async function parseMetadata(filePaths: string[]): Promise<Metadata[]> {
+/**
+ * Parses audio files into ingestion-lane track records.
+ *
+ * @param filePaths - Absolute paths chosen in the native file dialog.
+ * @returns Ingestion tracks; artwork is still binary at this stage.
+ * @throws When any file cannot be parsed (`cause` preserves the original).
+ */
+export async function parseMetadata(
+	filePaths: string[],
+): Promise<IngestionMetadata[]> {
 	try {
 		return await getMetadata(filePaths, parseFile);
 	} catch (error) {
