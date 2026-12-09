@@ -20,14 +20,20 @@ import { db } from "@renderer/db/db";
 import { collectionsRepository } from "@renderer/db/repositories/collectionsRepository";
 import { configureUuidMock, resetTestState } from "@renderer/utils/test-utils";
 import {
+	MAX_COLLECTION_TITLE_LENGTH,
 	SYSTEM_COLLECTION_ID,
 	SYSTEM_COLLECTION_TITLE,
 } from "@shared/constants";
+import { TrackValidationError } from "@shared/errors";
 import { makeTrack } from "@tests/factories";
-import { spyOnConsoleWarn } from "@tests/utils";
+import { captureRejection, spyOnConsoleWarn } from "@tests/utils";
 import { v7 as uuidV7 } from "uuid";
 
-const TITLE_VALIDATION_ERROR = /title.*empty/;
+const TITLE_REQUIRED_ERROR = /title.*This field is required/;
+const TITLE_LENGTH_ERROR = new RegExp(
+	`title.*Must not exceed ${MAX_COLLECTION_TITLE_LENGTH} characters`,
+);
+const TITLE_CONTROL_CHAR_ERROR = /title.*Must not contain control characters/;
 
 describe("collectionsRepository", () => {
 	beforeEach(async () => {
@@ -161,7 +167,7 @@ describe("collectionsRepository", () => {
 		it("rejects an empty title and does not generate an id", async () => {
 			await expect(
 				collectionsRepository.addCollection({ title: "" }),
-			).rejects.toThrow(TITLE_VALIDATION_ERROR);
+			).rejects.toThrow(TITLE_REQUIRED_ERROR);
 			expect(uuidV7).not.toHaveBeenCalled();
 			expect(await db.collections.count()).toBe(1);
 		});
@@ -169,7 +175,7 @@ describe("collectionsRepository", () => {
 		it("rejects a whitespace-only title and does not generate an id", async () => {
 			await expect(
 				collectionsRepository.addCollection({ title: "   " }),
-			).rejects.toThrow(TITLE_VALIDATION_ERROR);
+			).rejects.toThrow(TITLE_REQUIRED_ERROR);
 			expect(uuidV7).not.toHaveBeenCalled();
 			expect(await db.collections.count()).toBe(1);
 		});
@@ -185,12 +191,11 @@ describe("collectionsRepository", () => {
 		});
 
 		it("supports Unicode titles", async () => {
-			const id = await collectionsRepository.addCollection({
-				title: "Музыка 🎧",
-			});
+			const title = "Ð Ñ Ð·Ñ ÐºÐ° ð §";
+			const id = await collectionsRepository.addCollection({ title });
 			expect(await db.collections.get(id)).toEqual({
 				id: "mock-uuid-1",
-				title: "Музыка 🎧",
+				title: title.normalize("NFC"),
 			});
 		});
 
@@ -214,6 +219,59 @@ describe("collectionsRepository", () => {
 				"Duplicate",
 				"Duplicate",
 			]);
+		});
+
+		it("rejects an over-length title and writes nothing", async () => {
+			await expect(
+				collectionsRepository.addCollection({
+					title: "x".repeat(MAX_COLLECTION_TITLE_LENGTH + 1),
+				}),
+			).rejects.toThrow(TITLE_LENGTH_ERROR);
+			expect(await db.collections.count()).toBe(1);
+		});
+
+		it("accepts a title at exactly the maximum length", async () => {
+			const title = "x".repeat(MAX_COLLECTION_TITLE_LENGTH);
+			const id = await collectionsRepository.addCollection({ title });
+			expect((await db.collections.get(id))?.title).toBe(title);
+		});
+
+		it.each([
+			["a C0 control character", "Bad\u0001Title"],
+			["a null byte", "Bad\u0000Title"],
+			["a bidi override", "Bad\u202ETitle"],
+		])("rejects %s in the title", async (_label, title) => {
+			await expect(
+				collectionsRepository.addCollection({ title }),
+			).rejects.toThrow(TITLE_CONTROL_CHAR_ERROR);
+			expect(await db.collections.count()).toBe(1);
+		});
+
+		it("canonicalises a decomposed (NFD) title to NFC", async () => {
+			const id = await collectionsRepository.addCollection({
+				title: "Cafe\u0301",
+			});
+			expect((await db.collections.get(id))?.title).toBe("Caf\u00e9");
+		});
+
+		it("rejects unknown keys, including a smuggled id", async () => {
+			await expect(
+				collectionsRepository.addCollection({ title: "Mix", id: "smuggled" }),
+			).rejects.toThrow(/collection/);
+			expect(await db.collections.get("smuggled")).toBeUndefined();
+		});
+
+		it.each([
+			["null", null],
+			["undefined", undefined],
+			["a string", "Mix"],
+			["a number", 42],
+			["an array", []],
+		])("rejects a non-object payload: %s", async (_label, payload) => {
+			await expect(
+				collectionsRepository.addCollection(payload),
+			).rejects.toThrow(/collection/);
+			expect(await db.collections.count()).toBe(1);
 		});
 	});
 
@@ -241,7 +299,7 @@ describe("collectionsRepository", () => {
 			});
 			await expect(
 				collectionsRepository.updateCollection(id, { title: "" }),
-			).rejects.toThrow(TITLE_VALIDATION_ERROR);
+			).rejects.toThrow(TITLE_REQUIRED_ERROR);
 			expect((await db.collections.get(id))?.title).toBe("Old");
 		});
 
@@ -251,7 +309,7 @@ describe("collectionsRepository", () => {
 			});
 			await expect(
 				collectionsRepository.updateCollection(id, { title: "   " }),
-			).rejects.toThrow(TITLE_VALIDATION_ERROR);
+			).rejects.toThrow(TITLE_REQUIRED_ERROR);
 			expect((await db.collections.get(id))?.title).toBe("Old");
 		});
 
@@ -263,6 +321,72 @@ describe("collectionsRepository", () => {
 				title: "  New  ",
 			});
 			expect((await db.collections.get(id))?.title).toBe("New");
+		});
+
+		it("rejects renaming the system collection and leaves it intact", async () => {
+			await expect(
+				collectionsRepository.updateCollection(SYSTEM_COLLECTION_ID, {
+					title: "Renamed",
+				}),
+			).rejects.toThrow("system collection");
+			expect(await db.collections.get(SYSTEM_COLLECTION_ID)).toEqual({
+				id: SYSTEM_COLLECTION_ID,
+				title: SYSTEM_COLLECTION_TITLE,
+			});
+		});
+
+		it("cannot mutate the primary key through changes", async () => {
+			const id = await collectionsRepository.addCollection({ title: "Keep" });
+			await expect(
+				collectionsRepository.updateCollection(id, {
+					title: "New",
+					id: "other",
+				}),
+			).rejects.toThrow(/collection/);
+			expect(await db.collections.get(id)).toEqual({ id, title: "Keep" });
+			expect(await db.collections.get("other")).toBeUndefined();
+		});
+
+		it("rejects a change set that omits the title", async () => {
+			const id = await collectionsRepository.addCollection({ title: "Keep" });
+			await expect(
+				collectionsRepository.updateCollection(id, {}),
+			).rejects.toThrow(/collection/);
+			expect((await db.collections.get(id))?.title).toBe("Keep");
+		});
+
+		it("rejects an over-length title and leaves the row unchanged", async () => {
+			const id = await collectionsRepository.addCollection({ title: "Keep" });
+			await expect(
+				collectionsRepository.updateCollection(id, {
+					title: "x".repeat(MAX_COLLECTION_TITLE_LENGTH + 1),
+				}),
+			).rejects.toThrow(TITLE_LENGTH_ERROR);
+			expect((await db.collections.get(id))?.title).toBe("Keep");
+		});
+
+		it("reports the nested changes.title path for an invalid rename", async () => {
+			const id = await collectionsRepository.addCollection({ title: "Keep" });
+			const thrown = await captureRejection(
+				collectionsRepository.updateCollection(id, { title: "" }),
+			);
+			expect(thrown).toBeInstanceOf(TrackValidationError);
+			if (!(thrown instanceof TrackValidationError)) {
+				throw thrown;
+			}
+			expect(
+				thrown.issues.some((issue) => issue.pathString === "changes.title"),
+			).toBe(true);
+		});
+
+		it.each([
+			["empty", ""],
+			["whitespace-only", "   "],
+			["system", SYSTEM_COLLECTION_ID],
+		])("rejects a %s id", async (_label, id) => {
+			await expect(
+				collectionsRepository.updateCollection(id, { title: "X" }),
+			).rejects.toThrow(/collection/);
 		});
 	});
 
@@ -278,13 +402,13 @@ describe("collectionsRepository", () => {
 				collectionsRepository.deleteCollection({
 					id: SYSTEM_COLLECTION_ID,
 				}),
-			).rejects.toThrow("protected");
+			).rejects.toThrow("system collection");
 			await expect(
 				collectionsRepository.deleteCollection({
 					id: SYSTEM_COLLECTION_ID,
 					deleteFromAllCollections: true,
 				}),
-			).rejects.toThrow("protected");
+			).rejects.toThrow("system collection");
 			expect(await db.collections.get(SYSTEM_COLLECTION_ID)).toEqual({
 				id: SYSTEM_COLLECTION_ID,
 				title: SYSTEM_COLLECTION_TITLE,
@@ -495,5 +619,35 @@ describe("collectionsRepository", () => {
 				expect(await db.collections.get(collectionId)).toBeDefined();
 			});
 		});
+	});
+
+	it("rejects unknown keys in the payload", async () => {
+		const id = await collectionsRepository.addCollection({ title: "Mix" });
+		await expect(
+			collectionsRepository.deleteCollection({ id, force: true }),
+		).rejects.toThrow(/collection/);
+		expect(await db.collections.get(id)).toBeDefined();
+	});
+
+	it("rejects a non-boolean deleteFromAllCollections", async () => {
+		const id = await collectionsRepository.addCollection({ title: "Mix" });
+		await expect(
+			collectionsRepository.deleteCollection({
+				id,
+				deleteFromAllCollections: "yes",
+			}),
+		).rejects.toThrow(/collection/);
+		expect(await db.collections.get(id)).toBeDefined();
+	});
+
+	it.each([
+		["null", null],
+		["undefined", undefined],
+		["a string", "mix-1"],
+		["a number", 42],
+	])("rejects a non-object payload: %s", async (_label, payload) => {
+		await expect(
+			collectionsRepository.deleteCollection(payload),
+		).rejects.toThrow(/collection/);
 	});
 });

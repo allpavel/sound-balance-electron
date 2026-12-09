@@ -20,6 +20,14 @@ import {
 	type ActiveCollection,
 	activeCollectionSchema,
 } from "@shared/schemas/collection.schema";
+import {
+	type CollectionDraft,
+	collectionDraftSchema,
+	type DeleteCollectionPayload,
+	deleteCollectionPayloadSchema,
+	type UpdateCollectionPayload,
+	updateCollectionPayloadSchema,
+} from "@shared/schemas/collections.schema";
 import { type Data, dataSchema } from "@shared/schemas/data.schema";
 import {
 	looseSettingsSchema,
@@ -70,8 +78,13 @@ export type TracksParseResult = ValidationResult<IngestionMetadata[]>;
 export type DataParseResult = ValidationResult<Data>;
 export type TrackChangesParseResult = ValidationResult<TrackChanges>;
 export type CollectionIdParseResult = ValidationResult<CollectionId>;
-export type AddManyOptionsParseResult = ValidationResult<AddManyOptions>;
 export type ActiveCollectionParseResult = ValidationResult<ActiveCollection>;
+export type CollectionDraftParseResult = ValidationResult<CollectionDraft>;
+export type UpdateCollectionPayloadParseResult =
+	ValidationResult<UpdateCollectionPayload>;
+export type DeleteCollectionPayloadParseResult =
+	ValidationResult<DeleteCollectionPayload>;
+export type AddManyOptionsParseResult = ValidationResult<AddManyOptions>;
 
 export interface Issue {
 	readonly path?: PropertyKey[];
@@ -285,4 +298,40 @@ export function safeParseActiveCollection(
 	input: unknown,
 ): ActiveCollectionParseResult {
 	return validate(activeCollectionSchema, input);
+}
+
+/**
+ * Validates a user-editable collection draft.
+ *
+ * @param input - Untrusted draft payload.
+ * @returns Parsed draft with an NFC-composed, trimmed, bounded title.
+ */
+export function safeParseCollectionDraft(
+	input: unknown,
+): CollectionDraftParseResult {
+	return validate(collectionDraftSchema, input);
+}
+
+/**
+ * Validates a rename payload; rejects the system collection at the schema.
+ *
+ * @param input - Untrusted `{ id, changes }` payload.
+ * @returns The parsed rename payload.
+ */
+export function safeParseUpdateCollection(
+	input: unknown,
+): UpdateCollectionPayloadParseResult {
+	return validate(updateCollectionPayloadSchema, input);
+}
+
+/**
+ * Validates a delete payload; rejects the system collection at the schema.
+ *
+ * @param input - Untrusted `{ id, deleteFromAllCollections? }` payload.
+ * @returns The parsed delete payload.
+ */
+export function safeParseDeleteCollection(
+	input: unknown,
+): DeleteCollectionPayloadParseResult {
+	return validate(deleteCollectionPayloadSchema, input);
 }
