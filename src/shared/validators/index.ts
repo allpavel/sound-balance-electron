@@ -39,6 +39,8 @@ import {
 	addManyOptionsSchema,
 	type CollectionId,
 	type IngestionMetadata,
+	type Metadata,
+	storedTrackSchema,
 	type TrackChanges,
 	targetCollectionIdSchema,
 	trackChangesSchema,
@@ -75,6 +77,7 @@ export type ValidationResult<T> =
 export type SettingsParseResult = ValidationResult<SettingsForm>;
 export type TrackParseResult = ValidationResult<IngestionMetadata>;
 export type TracksParseResult = ValidationResult<IngestionMetadata[]>;
+export type StoredTrackParseResult = ValidationResult<Metadata>;
 export type DataParseResult = ValidationResult<Data>;
 export type TrackChangesParseResult = ValidationResult<TrackChanges>;
 export type CollectionIdParseResult = ValidationResult<CollectionId>;
@@ -254,6 +257,20 @@ export function safeParseTracks(input: unknown): TracksParseResult {
  */
 export function safeParseTrack(input: unknown): TrackParseResult {
 	return validate(trackInputSchema, input);
+}
+
+/**
+ * Validates a stored-lane track (artwork referenced by UUID).
+ *
+ * Use at boundaries that receive rows read from IndexedDB — notably the
+ * renderer → main processing payload. Use {@link safeParseTrack} instead for
+ * raw parser output carrying binary artwork.
+ *
+ * @param input - Untrusted stored-track payload.
+ * @returns The parsed track, or frozen validation issues.
+ */
+export function safeParseStoredTrack(input: unknown): StoredTrackParseResult {
+	return validate(storedTrackSchema, input);
 }
 
 /**
