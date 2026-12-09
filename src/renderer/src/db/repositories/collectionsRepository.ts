@@ -22,19 +22,15 @@ import {
 	guardCollection,
 	guardCollections,
 } from "@renderer/db/utils/entityGuards";
+import { assertParsed } from "@renderer/db/utils/trackRepositoryUtils";
 import { SYSTEM_COLLECTION_ID } from "@shared/constants";
+import {
+	safeParseCollectionDraft,
+	safeParseDeleteCollection,
+	safeParseUpdateCollection,
+} from "@shared/validators";
 import { v7 as uuidV7 } from "uuid";
 import type { CollectionType } from "@/types";
-
-function normalizeTitle(title: string): string {
-	const normalized = title.trim();
-
-	if (normalized.length === 0) {
-		throw new Error("Collection title must not be empty");
-	}
-
-	return normalized;
-}
 
 function removeCollectionIdFromTrack(
 	collectionIds: string[],
@@ -74,38 +70,52 @@ export const collectionsRepository = {
 		return guardCollection(row, id, "collectionsRepository.getCollectionById");
 	},
 
-	async addCollection(collection: Omit<CollectionType, "id">): Promise<string> {
-		const title = normalizeTitle(collection.title);
-		const newCollection: CollectionType = {
-			id: uuidV7(),
-			title,
-		};
+	/**
+	 * Creates a collection from a validated draft.
+	 *
+	 * @param collection - Untrusted `{ title }` draft.
+	 * @returns The generated primary key.
+	 * @throws {TrackValidationError} When the draft fails schema validation.
+	 */
+	async addCollection(collection: unknown): Promise<string> {
+		const draft = assertParsed(
+			safeParseCollectionDraft,
+			"collection",
+			collection,
+		);
+		const newCollection: CollectionType = { id: uuidV7(), title: draft.title };
 		return await db.collections.add(newCollection);
 	},
 
-	async updateCollection(id: string, changes: Partial<CollectionType>) {
-		if (changes.title !== undefined) {
-			changes = {
-				...changes,
-				title: normalizeTitle(changes.title),
-			};
-		}
-
-		return await db.collections.update(id, changes);
+	/**
+	 * Renames a user-managed collection.
+	 *
+	 * @param id - Untrusted collection primary key; the system id is rejected.
+	 * @param changes - Untrusted `{ title }` draft; unknown keys are rejected.
+	 * @returns 1 when a row was updated, 0 when the key is absent.
+	 * @throws {TrackValidationError} When the payload fails schema validation.
+	 */
+	async updateCollection(id: string, changes: unknown) {
+		const payload = assertParsed(safeParseUpdateCollection, "collection", {
+			id,
+			changes,
+		});
+		return await db.collections.update(payload.id, payload.changes);
 	},
 
-	async deleteCollection({
-		id,
-		deleteFromAllCollections = false,
-	}: {
-		id: string;
-		deleteFromAllCollections?: boolean;
-	}): Promise<void> {
-		if (id === SYSTEM_COLLECTION_ID) {
-			throw new Error(
-				"The 'all' collection is protected and cannot be deleted",
-			);
-		}
+	/**
+	 * Deletes a user-managed collection and reconciles track memberships.
+	 *
+	 * @param payload - Untrusted `{ id, deleteFromAllCollections? }` payload.
+	 * @throws {TrackValidationError} When the payload fails schema validation,
+	 *         including any attempt to delete the system collection.
+	 */
+	async deleteCollection(payload: unknown): Promise<void> {
+		const { id, deleteFromAllCollections = false } = assertParsed(
+			safeParseDeleteCollection,
+			"collection",
+			payload,
+		);
 		await db.transaction("readwrite", db.collections, db.tracks, async () => {
 			const collection = await db.collections.get(id);
 			if (!collection) {
