@@ -16,7 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { getValidSettings, makeData, makeTrack } from "@tests/factories";
+import {
+	getValidSettings,
+	makeData,
+	makeIngestionTrack,
+	makeTrack,
+} from "@tests/factories";
 import { dataSchema } from "./data.schema";
 
 describe("dataSchema", () => {
@@ -107,6 +112,45 @@ describe("dataSchema", () => {
 					"settings",
 					"global",
 					"concurrency",
+				]);
+			}
+		});
+	});
+
+	describe("artwork lane", () => {
+		it("accepts a stored track whose artwork is a UUID reference", () => {
+			const result = dataSchema.safeParse({
+				tracks: [makeTrack({ common: { picture: ["art-1", "art-2"] } })],
+				settings: getValidSettings(),
+			});
+			expect(result.success).toBe(true);
+		});
+
+		it("accepts a stored track with an empty artwork reference list", () => {
+			const result = dataSchema.safeParse({
+				tracks: [makeTrack({ common: { picture: [] } })],
+				settings: getValidSettings(),
+			});
+			expect(result.success).toBe(true);
+		});
+
+		it("rejects binary artwork and reports the nested data path", () => {
+			const result = dataSchema.safeParse({
+				tracks: [
+					makeIngestionTrack({}, [
+						{ format: "image/png", data: new Uint8Array([1]) },
+					]),
+				],
+				settings: getValidSettings(),
+			});
+			expect(result.success).toBe(false);
+			if (!result.success) {
+				expect(result.error.issues[0]?.path).toEqual([
+					"tracks",
+					0,
+					"common",
+					"picture",
+					0,
 				]);
 			}
 		});
