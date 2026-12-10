@@ -17,6 +17,7 @@
  */
 
 import { SYSTEM_COLLECTION_ID } from "@shared/constants";
+import type { Collection } from "@shared/schemas/collections.schema";
 import type { Data } from "@shared/schemas/data.schema";
 import {
 	SETTINGS_SCHEMA_VERSION,
@@ -30,7 +31,6 @@ import type {
 } from "@shared/schemas/track.schema";
 import type { ValidationIssue } from "@shared/validators";
 import { type DeepPartial, deepMerge } from "@tests/utils";
-import type { CollectionType } from "@/types";
 
 /** In-place corruption applied to a raw row fixture. */
 export type RowCorruptor = (row: Record<string, unknown>) => void;
@@ -63,8 +63,8 @@ export function resetFactorySequences(): void {
 }
 
 export function makeCollection(
-	overrides: Partial<CollectionType> = {},
-): CollectionType {
+	overrides: Partial<Collection> = {},
+): Collection {
 	collectionSeq += 1;
 	return {
 		id: `col-${collectionSeq}`,
@@ -225,23 +225,47 @@ export function getValidSettings(
 }
 
 /**
- * Builds a schema-valid IPC processing payload (`Data`).
+ * Builds an IPC processing payload (`Data`) with a schema-valid baseline.
  *
- * Tracks use the **ingestion** lane: `common.picture` carries binary
- * `Picture` entries, not the stored lane's artwork UUID references.
+ * Validation is asymmetric by design:
+ * - `settings` is deep-merged and parsed by `getValidSettings` (fail-loud).
+ * - `tracks` is passed through verbatim — invalid rows survive construction
+ *   so boundary tests can feed them to the validator under test.
  *
- * @param overrides.tracks   - Ingestion-lane rows; defaults to one `makeIngestionTrack()`.
+ * The default payload satisfies `dataSchema`. A payload built from
+ * caller-supplied tracks is only as valid as those tracks; this function
+ * does not re-validate the assembled object.
+ *
+ * @param overrides.tracks   - Caller-supplied rows; defaults to one factory row.
  * @param overrides.settings - Settings patch forwarded to `getValidSettings`.
- * @returns A payload satisfying `dataSchema`.
+ * @returns A `Data`-shaped payload.
+ * @throws {ZodError} When the settings patch produces invalid settings.
  */
 export function getValidData(
-	overrides: {
-		tracks?: IngestionMetadata[];
-		settings?: DeepPartial<SettingsForm>;
-	} = {},
+	overrides: { tracks?: Metadata[]; settings?: DeepPartial<SettingsForm> } = {},
 ): Data {
 	return {
-		tracks: overrides.tracks ?? [makeIngestionTrack()],
+		tracks: overrides.tracks ?? [makeTrack()],
 		settings: getValidSettings(overrides.settings),
+	};
+}
+
+/**
+ * Builds a raw processing-payload fixture (`Data` shape, unvalidated).
+ *
+ * Unlike {@link getValidData}, overrides REPLACE root fields verbatim and are
+ * typed `unknown`, so hostile values (non-array tracks, non-object settings,
+ * unknown keys) reach the schema under test instead of throwing here.
+ *
+ * @param overrides - Root fields applied over the generated defaults.
+ * @returns A raw payload; constraint violations surface only at the boundary.
+ */
+export function makeData(
+	overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		tracks: [makeTrack()],
+		settings: getValidSettings(),
+		...overrides,
 	};
 }

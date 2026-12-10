@@ -17,10 +17,10 @@
  */
 import { z } from "zod";
 import { strictSettingsSchema } from "./settings.schema";
-import { tracksArraySchema } from "./track.schema";
+import { storedTracksArraySchema } from "./track.schema";
 
 export const dataSchema = z.object({
-	tracks: tracksArraySchema,
+	tracks: storedTracksArraySchema,
 	settings: strictSettingsSchema,
 });
 

@@ -16,21 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 import { collectionsRepository } from "@renderer/db/repositories/collectionsRepository";
+import type {
+	AddCollectionPayload,
+	DeleteCollectionPayload,
+	UpdateCollectionPayload,
+} from "@shared/schemas/collections.schema";
 import { useMutation } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
-import type { CollectionType } from "@/types";
-
-export type AddCollectionPayload = Omit<CollectionType, "id">;
-
-export type UpdateCollectionPayload = {
-	id: string;
-	changes: Omit<CollectionType, "id">;
-};
-
-export type DeleteCollectionPayload = {
-	id: string;
-	deleteFromAllCollections?: boolean;
-};
 
 export type CollectionMutationState = {
 	isPending: boolean;

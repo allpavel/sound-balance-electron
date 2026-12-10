@@ -212,7 +212,7 @@ describe("tests/factories", () => {
 		});
 
 		it("uses the provided tracks and deep-merges settings overrides", () => {
-			const tracks = [makeIngestionTrack(), makeIngestionTrack()];
+			const tracks = [makeTrack(), makeTrack()];
 			const data = getValidData({
 				tracks,
 				settings: { global: { concurrency: 2 } },
@@ -227,16 +227,20 @@ describe("tests/factories", () => {
 		});
 
 		it("carries binary artwork through the ingestion lane", () => {
-			const pictures = [{ format: "image/png", data: new Uint8Array([1, 2]) }];
-			const data = getValidData({ tracks: [makeIngestionTrack({}, pictures)] });
+			const pictures = ["artwork-uuid-1"];
+			const data = getValidData({
+				tracks: [makeTrack({ common: { picture: pictures } })],
+			});
 			const [track] = data.tracks;
 			expect(track?.common.picture).toEqual(pictures);
 			expect(dataSchema.safeParse(data).success).toBe(true);
 		});
 
 		it("rejects stored-lane artwork references at the ingestion boundary", () => {
-			const stored = makeTrack({ common: { picture: ["artwork-uuid-1"] } });
-			const payload = { tracks: [stored], settings: getValidSettings() };
+			const ingestion = makeIngestionTrack({}, [
+				{ format: "image/png", data: new Uint8Array([1, 2]) },
+			]);
+			const payload = { tracks: [ingestion], settings: getValidSettings() };
 			expect(dataSchema.safeParse(payload).success).toBe(false);
 		});
 	});

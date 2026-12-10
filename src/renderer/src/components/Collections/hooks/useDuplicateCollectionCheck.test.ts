@@ -17,11 +17,11 @@
  */
 
 // @vitest-environment jsdom
+import type { Collection } from "@shared/schemas/collections.schema";
 import { renderHook } from "@testing-library/react";
-import type { CollectionType } from "@/types";
 import { useDuplicateCollectionCheck } from "./useDuplicateCollectionCheck";
 
-const createMockCollections = (): CollectionType[] => [
+const createMockCollections = (): Collection[] => [
 	{ id: "c1", title: "Rock" },
 	{ id: "c2", title: "Pop" },
 	{ id: "c3", title: "Jazz" },
@@ -30,7 +30,7 @@ const createMockCollections = (): CollectionType[] => [
 ];
 
 describe("useDuplicateCollectionCheck", () => {
-	let mockCollections: CollectionType[];
+	let mockCollections: Collection[];
 
 	beforeEach(() => {
 		mockCollections = createMockCollections();

@@ -34,6 +34,7 @@ import {
 	StorageUnavailableError,
 	TrackValidationError,
 } from "@shared/errors";
+import type { Collection } from "@shared/schemas/collections.schema";
 import type {
 	AddManyOptions,
 	IngestionMetadata,
@@ -55,7 +56,6 @@ import {
 	type ValidationResult,
 } from "@shared/validators";
 import type { EntityTable } from "dexie";
-import type { CollectionType } from "@/types";
 
 /**
  * Type guard to safely extract `name` and `message` from unknown error
@@ -232,7 +232,7 @@ function assertBatchUniqueness<T>(params: {
  */
 async function assertReferentialIntegrity(
 	collectionIds: readonly string[],
-	collectionsTable: EntityTable<CollectionType, "id">,
+	collectionsTable: EntityTable<Collection, "id">,
 	context: string,
 ): Promise<void> {
 	if (collectionIds.length === 0) return;

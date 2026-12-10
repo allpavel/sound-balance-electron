@@ -20,11 +20,13 @@ import { Alert, Button, Group, Modal, TextInput } from "@mantine/core";
 import { schemaResolver, useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { useCollections } from "@renderer/components/Collections/hooks/useCollections";
-import { collectionDraftSchema } from "@shared/schemas/collections.schema";
+import {
+	type CollectionDraft,
+	collectionDraftSchema,
+} from "@shared/schemas/collections.schema";
 import { Plus, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 import { toast } from "sonner";
-import type { CollectionType } from "@/types";
 import { useDuplicateCollectionCheck } from "../../hooks/useDuplicateCollectionCheck";
 
 export default function AddCollection() {
@@ -32,7 +34,7 @@ export default function AddCollection() {
 	const { collections, addCollectionAsync, addCollectionState } =
 		useCollections();
 	const alertId = useId();
-	const initialValues: Omit<CollectionType, "id"> = {
+	const initialValues: CollectionDraft = {
 		title: "",
 	};
 

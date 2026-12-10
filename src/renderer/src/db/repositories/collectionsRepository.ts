@@ -24,13 +24,13 @@ import {
 } from "@renderer/db/utils/entityGuards";
 import { assertParsed } from "@renderer/db/utils/trackRepositoryUtils";
 import { SYSTEM_COLLECTION_ID } from "@shared/constants";
+import type { Collection } from "@shared/schemas/collections.schema";
 import {
 	safeParseCollectionDraft,
 	safeParseDeleteCollection,
 	safeParseUpdateCollection,
 } from "@shared/validators";
 import { v7 as uuidV7 } from "uuid";
-import type { CollectionType } from "@/types";
 
 function removeCollectionIdFromTrack(
 	collectionIds: string[],
@@ -65,7 +65,7 @@ export const collectionsRepository = {
 	 * @returns The guarded collection, or `undefined` when the key is
 	 *          absent or the stored row is structurally corrupt.
 	 */
-	async getCollectionById(id: string): Promise<CollectionType | undefined> {
+	async getCollectionById(id: string): Promise<Collection | undefined> {
 		const row: unknown = await db.collections.get(id);
 		return guardCollection(row, id, "collectionsRepository.getCollectionById");
 	},
@@ -83,7 +83,7 @@ export const collectionsRepository = {
 			"collection",
 			collection,
 		);
-		const newCollection: CollectionType = { id: uuidV7(), title: draft.title };
+		const newCollection: Collection = { id: uuidV7(), title: draft.title };
 		return await db.collections.add(newCollection);
 	},
 

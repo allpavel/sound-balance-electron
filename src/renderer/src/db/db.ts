@@ -26,17 +26,17 @@ import {
 	SYSTEM_COLLECTION_ID,
 	SYSTEM_COLLECTION_TITLE,
 } from "@shared/constants";
+import type { Collection } from "@shared/schemas/collections.schema";
 import type { Metadata } from "@shared/schemas/track.schema";
 import type { Artwork } from "@shared/types";
 import Dexie, { type EntityTable } from "dexie";
 import { v7 as uuidV7 } from "uuid";
 import type { SettingsForm } from "@/src/shared/schemas/settings.schema";
-import type { CollectionType } from "@/types";
 
 const db = new Dexie(DATABASE_NAME) as Dexie & {
 	tracks: EntityTable<Metadata, "id">;
 	settings: EntityTable<{ id: string; settings: SettingsForm }, "id">;
-	collections: EntityTable<CollectionType, "id">;
+	collections: EntityTable<Collection, "id">;
 	artworks: EntityTable<Artwork, "id">;
 };
 
