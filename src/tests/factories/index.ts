@@ -17,6 +17,7 @@
  */
 
 import { SYSTEM_COLLECTION_ID } from "@shared/constants";
+import type { Collection } from "@shared/schemas/collections.schema";
 import type { Data } from "@shared/schemas/data.schema";
 import {
 	SETTINGS_SCHEMA_VERSION,
@@ -30,7 +31,6 @@ import type {
 } from "@shared/schemas/track.schema";
 import type { ValidationIssue } from "@shared/validators";
 import { type DeepPartial, deepMerge } from "@tests/utils";
-import type { CollectionType } from "@/types";
 
 /** In-place corruption applied to a raw row fixture. */
 export type RowCorruptor = (row: Record<string, unknown>) => void;
@@ -63,8 +63,8 @@ export function resetFactorySequences(): void {
 }
 
 export function makeCollection(
-	overrides: Partial<CollectionType> = {},
-): CollectionType {
+	overrides: Partial<Collection> = {},
+): Collection {
 	collectionSeq += 1;
 	return {
 		id: `col-${collectionSeq}`,
@@ -227,21 +227,19 @@ export function getValidSettings(
 /**
  * Builds a schema-valid IPC processing payload (`Data`).
  *
- * Tracks use the **ingestion** lane: `common.picture` carries binary
- * `Picture` entries, not the stored lane's artwork UUID references.
+ * Tracks use the **storage** lane: `Data` is the renderer →
+ * main processing payload, whose rows come from IndexedDB and reference
+ * artwork by UUID
  *
- * @param overrides.tracks   - Ingestion-lane rows; defaults to one `makeIngestionTrack()`.
+ * @param overrides.tracks   - Stored-lane rows; defaults to one `makeTrack()`.
  * @param overrides.settings - Settings patch forwarded to `getValidSettings`.
  * @returns A payload satisfying `dataSchema`.
  */
 export function getValidData(
-	overrides: {
-		tracks?: IngestionMetadata[];
-		settings?: DeepPartial<SettingsForm>;
-	} = {},
+	overrides: { tracks?: Metadata[]; settings?: DeepPartial<SettingsForm> } = {},
 ): Data {
 	return {
-		tracks: overrides.tracks ?? [makeIngestionTrack()],
+		tracks: overrides.tracks ?? [makeTrack()],
 		settings: getValidSettings(overrides.settings),
 	};
 }
