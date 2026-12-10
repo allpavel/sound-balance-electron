@@ -18,7 +18,7 @@
 
 import { MAX_BLOB_IMAGE_SIZE } from "@shared/constants";
 import { TrackValidationError } from "@shared/errors";
-import { getValidSettings, makeTrack } from "@tests/factories";
+import { getValidSettings, makeData, makeTrack } from "@tests/factories";
 import {
 	createRootIssue,
 	ISSUE_LIMIT_CODE,
@@ -347,14 +347,9 @@ describe("safeParseTrack", () => {
 });
 
 describe("safeParseData", () => {
-	const createValidData = () => ({
-		tracks: [makeTrack()],
-		settings: getValidSettings(),
-	});
-
 	describe("successful parsing contract", () => {
 		it("returns success: true for a fully valid Data payload", () => {
-			const data = expectSuccess(safeParseData(createValidData()));
+			const data = expectSuccess(safeParseData(makeData()));
 			expect(data.tracks).toHaveLength(1);
 			expect(data.settings).toBeDefined();
 		});
@@ -375,14 +370,14 @@ describe("safeParseData", () => {
 		);
 
 		it("rejects missing tracks property", () => {
-			const { tracks, ...withoutTracks } = createValidData();
+			const { tracks, ...withoutTracks } = makeData();
 			const issues = expectFailure(safeParseData(withoutTracks));
 			expect(issues[0]?.pathString).toBe("tracks");
 			expect(issues[0]?.path).toEqual(["tracks"]);
 		});
 
 		it("rejects missing settings property", () => {
-			const { settings, ...withoutSettings } = createValidData();
+			const { settings, ...withoutSettings } = makeData();
 			const issues = expectFailure(safeParseData(withoutSettings));
 			expect(issues[0]?.pathString).toBe("settings");
 			expect(issues[0]?.path).toEqual(["settings"]);
