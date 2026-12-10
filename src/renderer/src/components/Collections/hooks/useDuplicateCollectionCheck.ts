@@ -16,8 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import type { Collection } from "@shared/schemas/collections.schema";
 import { useMemo } from "react";
-import type { CollectionType } from "@/types";
 
 /**
  * Checks if a collection title already exists (case-insensitive and trims whitespace).
@@ -28,7 +28,7 @@ import type { CollectionType } from "@/types";
  */
 export function useDuplicateCollectionCheck(
 	title: string | null | undefined,
-	collections: CollectionType[],
+	collections: Collection[],
 	excludeId?: string,
 ): boolean {
 	return useMemo(() => {

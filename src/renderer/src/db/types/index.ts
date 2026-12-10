@@ -16,11 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import type { Collection } from "@shared/schemas/collections.schema";
 import type { IngestionMetadata, Metadata } from "@shared/schemas/track.schema";
 import type { AddManyProgress, AddManyResult, Artwork } from "@shared/types";
 import type Dexie from "dexie";
 import type { EntityTable } from "dexie";
-import type { CollectionType } from "@/types";
 
 /**
  * Structural type representing the minimal database shape required by
@@ -29,7 +29,7 @@ import type { CollectionType } from "@/types";
 export type TrackBatchDatabase = Pick<Dexie, "transaction"> & {
 	readonly tracks: EntityTable<Metadata, "id">;
 	readonly artworks: EntityTable<Artwork, "id">;
-	readonly collections: EntityTable<CollectionType, "id">; // [F-05]
+	readonly collections: EntityTable<Collection, "id">;
 };
 
 /**

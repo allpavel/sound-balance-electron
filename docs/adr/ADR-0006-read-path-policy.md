@@ -90,7 +90,7 @@ What callers **may** rely on:
 | `tracksRepository.getAll` / `getSelectedTracks` | `GuardedTracks` (`ok` deduped by `id`, last-wins at first-seen position, engine order otherwise) | corrupt rows excluded; complete `quarantinedIds`; one warn | empty `ok` | `TrackValidationError` (`getAll` id gate) |
 | `tracksRepository.getById` | `Metadata` by reference | `undefined` + one warn naming the requested id | silent `undefined` | `TrackValidationError` |
 | `collectionsRepository.getAllCollections` | `GuardedCollections` | excluded + `quarantinedIds` + one warn | empty `ok` | — (see Known gaps) |
-| `collectionsRepository.getCollectionById` | `CollectionType` | `undefined` + one warn | silent `undefined` | — (see Known gaps) |
+| `collectionsRepository.getCollectionById` | `Collection` | `undefined` + one warn | silent `undefined` | — (see Known gaps) |
 | `artworksRepository.getByIds` | `GuardedArtworks` | excluded + `quarantinedIds` + one warn | `undefined` bulkGet entries skipped silently | — (see Known gaps) |
 | `applyGuardedTrackUpdate` (internal read) | patch applied → `1` | `0` + one warn | silent `0` | `TrackValidationError` upstream |
 

@@ -21,9 +21,9 @@ import {
 	describeRowId,
 	warnQuarantined,
 } from "@renderer/db/utils/readGuard";
+import type { Collection } from "@shared/schemas/collections.schema";
 import type { Artwork } from "@shared/types";
 import { isNonEmptyString, isPlainObject } from "@shared/utils";
-import type { CollectionType } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Collections
@@ -39,7 +39,7 @@ const DEFAULT_COLLECTION_SCOPE = "collectionsRepository.read";
  * @property quarantinedIds - Log-safe descriptors of every rejected row.
  */
 export type GuardedCollections = {
-	readonly ok: CollectionType[];
+	readonly ok: Collection[];
 	readonly quarantinedIds: readonly string[];
 };
 
@@ -53,9 +53,7 @@ export type GuardedCollections = {
  * @param row - Untrusted value read from IndexedDB.
  * @returns `true` when the row is safe to hand to UI/logic consumers.
  */
-export function isStructurallyValidCollection(
-	row: unknown,
-): row is CollectionType {
+export function isStructurallyValidCollection(row: unknown): row is Collection {
 	if (!isPlainObject(row)) return false;
 	if (!isNonEmptyString(row.id)) return false;
 	if (!isNonEmptyString(row.title)) return false;
@@ -74,7 +72,7 @@ export function guardCollections(
 	rows: readonly unknown[],
 	scope: string = DEFAULT_COLLECTION_SCOPE,
 ): GuardedCollections {
-	const ok: CollectionType[] = [];
+	const ok: Collection[] = [];
 	const quarantinedIds: string[] = [];
 	for (const row of rows) {
 		if (isStructurallyValidCollection(row)) {
@@ -99,7 +97,7 @@ export function guardCollection(
 	row: unknown,
 	id: string,
 	scope: string = DEFAULT_COLLECTION_SCOPE,
-): CollectionType | undefined {
+): Collection | undefined {
 	if (row === undefined) return undefined;
 	if (isStructurallyValidCollection(row)) return row;
 	warnQuarantined([describeRequestedId(id)], scope);
