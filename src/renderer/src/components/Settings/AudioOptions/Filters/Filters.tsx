@@ -19,12 +19,12 @@
 import { Combobox, Stack, Text, TextInput, useCombobox } from "@mantine/core";
 import { AudioFilterFactory } from "@renderer/components/Settings/AudioOptions/Filters/FilterOptions/FilterOptions";
 import { useSettingsFormContext } from "@renderer/components/Settings/context/SettingsFormContext";
-import { FILTER_OPTIONS } from "@renderer/components/Settings/settings.constants";
 import {
 	isAudioFilterName,
 	normalizeFilterSelection,
 } from "@renderer/components/Settings/utils/settingsGuards";
 import { palette } from "@renderer/theme/tokens";
+import { FILTER_OPTIONS } from "@shared/ffmpeg/optionCatalog";
 import type { JSX } from "react";
 import { useMemo } from "react";
 

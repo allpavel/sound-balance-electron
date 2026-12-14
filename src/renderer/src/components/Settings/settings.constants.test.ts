@@ -15,11 +15,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import { FILTER_OPTIONS } from "@shared/ffmpeg/optionCatalog";
 import {
 	audioFilterConfigSchema,
 	FILTER_NAMES,
 } from "@shared/schemas/settings.schema";
-import { FILTER_OPTIONS } from "./settings.constants";
 
 describe("settings.constants - FILTER_OPTIONS contract", () => {
 	const entries = Object.entries(FILTER_OPTIONS);
