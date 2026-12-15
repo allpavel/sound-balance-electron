@@ -149,11 +149,11 @@ export const FILTER_OPTIONS = {
 			},
 			{
 				type: "number",
-				label: "bit",
+				label: "bits",
 				desc: "Set bit reduction. Target simulated bit depth. Range is between 1 and 32.",
 				defaultValue: 8,
 				min: 1,
-				max: 32,
+				max: 64,
 			},
 			{
 				type: "number",
@@ -173,7 +173,7 @@ export const FILTER_OPTIONS = {
 			{
 				type: "number",
 				label: "dc",
-				desc: "Set DC offset applied before quantization. Range is between -1 and 1.",
+				desc: "Set DC offset applied before quantization. Range is between 0.25 and 4.",
 				defaultValue: 1,
 				min: 0.25,
 				max: 4,
@@ -248,7 +248,7 @@ export const FILTER_OPTIONS = {
 			},
 			{
 				type: "number",
-				label: "treshold",
+				label: "threshold",
 				desc: "Set threshold value. This controls the strength of impulsive noise which is going to be removed. The lower value, the more samples will be detected as impulsive noise. Range is between 1 and 100.",
 				defaultValue: 2,
 				min: 1,
@@ -301,7 +301,7 @@ export const FILTER_OPTIONS = {
 			},
 			{
 				type: "number",
-				label: "treshold",
+				label: "threshold",
 				desc: "Set threshold value. Higher values make clip detection less aggressive. Range is between 1 and 100.",
 				defaultValue: 10,
 				min: 1,
@@ -371,7 +371,7 @@ export const FILTER_OPTIONS = {
 			{
 				type: "number",
 				label: "level",
-				desc: "Set level of added noise in dB. Range is between 1 and 16.",
+				desc: "Set level of added noise in dB. Range is between -451 and -90.",
 				defaultValue: -351,
 				min: -451,
 				max: -90,
@@ -951,7 +951,7 @@ export const FILTER_OPTIONS = {
 		options: [
 			{
 				type: "number",
-				label: "framlen",
+				label: "framelen",
 				desc: "Set the frame length in milliseconds. Range is between 10 and 8000 milliseconds.",
 				defaultValue: 500,
 				min: 10,
@@ -978,7 +978,7 @@ export const FILTER_OPTIONS = {
 				label: "maxgain",
 				desc: "Set the maximum gain factor. Range is between 1 and 100.",
 				defaultValue: 10,
-				min: 0,
+				min: 1,
 				max: 100,
 			},
 			{
@@ -1017,8 +1017,8 @@ export const FILTER_OPTIONS = {
 			},
 			{
 				type: "number",
-				label: "treshold",
-				desc: "Set the compress factor. Range is between 0 and 1.",
+				label: "threshold",
+				desc: "Set the threshold value. Range is between 0 and 1.",
 				defaultValue: 0,
 				min: 0,
 				max: 1,
@@ -2098,7 +2098,7 @@ export const ENCODER_OPTIONS = {
 			{
 				type: "number",
 				label: "frame_size",
-				desc: "Size of frames in samples per channel. Range is between 16 and 65535.",
+				desc: "Size of frames in samples per channel. Range is between 0 and 65535.",
 				defaultValue: 0,
 				min: 0,
 				max: 65535,
