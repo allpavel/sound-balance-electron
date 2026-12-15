@@ -26,7 +26,7 @@ import {
 import { palette } from "@renderer/theme/tokens";
 import { FILTER_OPTIONS } from "@shared/ffmpeg/optionCatalog";
 import type { JSX } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 const opts = Object.values(FILTER_OPTIONS);
 
@@ -60,6 +60,18 @@ export default function Filters(): JSX.Element {
 
 	const search = form.values.audio.audioFilter;
 	const exactMatch = opts.some((item) => item.name === search);
+
+	const optionsOwner = useRef(form.values.audio.audioFilter);
+	useEffect(() => {
+		const selection = form.values.audio.audioFilter;
+		if (optionsOwner.current === selection) {
+			return;
+		}
+		optionsOwner.current = selection;
+		if (Object.keys(form.values.audio.filterOptions).length > 0) {
+			form.setFieldValue("audio.filterOptions", {});
+		}
+	}, [form.values.audio.audioFilter, form.values.audio.filterOptions, form]);
 
 	const options = useMemo(() => {
 		const items = exactMatch
@@ -120,7 +132,10 @@ export default function Filters(): JSX.Element {
 							search ? (
 								<Combobox.ClearButton
 									aria-label="Clear filter selection"
-									onClear={() => form.setFieldValue("audio.audioFilter", "")}
+									onClear={() => {
+										form.setFieldValue("audio.audioFilter", "");
+										form.setFieldValue("audio.filterOptions", {});
+									}}
 								/>
 							) : (
 								<Combobox.Chevron />

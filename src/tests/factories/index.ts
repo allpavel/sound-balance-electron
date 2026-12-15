@@ -105,7 +105,7 @@ export function makeTrack(overrides: Partial<Metadata> = {}): Metadata {
  *
  * The builder constructs the complete shape structurally (all required
  * fields, including `common` and `format`) and performs no schema
- * validation`.
+ * validation.
  *
  * @param overrides - Ingestion fields to override (pending lane only).
  * @param pictures  - Binary artwork entries written to `common.picture`.
