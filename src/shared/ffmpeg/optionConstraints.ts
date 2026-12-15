@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { MAX_OPTION_RECORD_KEYS } from "@shared/constants";
 import { ENCODER_CATALOG, FILTER_CATALOG } from "@shared/ffmpeg/optionCatalog";
 import type {
 	AUDIO_ENCODER_NAMES,
@@ -40,12 +41,6 @@ export type AudioOptionSelection = {
 
 type TextOptionRule = { readonly pattern: RegExp; readonly hint: string };
 
-// [FE-147][F11] Documented free-text policy (DoD): explicit per-option
-// patterns instead of a blanket separator prohibition. Every pattern
-// excludes ":" "," ";" "[" "]" "\" "'" "=" and control characters.
-// LIMITATION (ticket FE-147-T1): expression fields deliberately exclude ","
-// until proper filtergraph escaping lands, so multi-argument expression
-// functions (e.g. if(x,y,z)) are not yet expressible.
 const TEXT_OPTION_RULES: Readonly<Record<string, TextOptionRule>> = {
 	"adelay.delays": {
 		pattern: /^\d{1,6}(?:\.\d{1,3})?[sS]?(?:\|\d{1,6}(?:\.\d{1,3})?[sS]?)*$/,
@@ -220,6 +215,15 @@ function refineOptionRecord(
 	ctx: RefinementCtx,
 ): void {
 	const entries = Object.entries(record);
+
+	if (entries.length > MAX_OPTION_RECORD_KEYS) {
+		ctx.addIssue({
+			code: "custom",
+			path: basePath,
+			message: `Too many options: at most ${MAX_OPTION_RECORD_KEYS} entries are supported`,
+		});
+		return;
+	}
 
 	if (spec === undefined) {
 		if (entries.length > 0) {

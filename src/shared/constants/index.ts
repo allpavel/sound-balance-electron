@@ -158,3 +158,8 @@ export const INVALID_ACTIVE_COLLECTION_TOAST_ID = "collection:invalid-payload";
  * Maximum number of missing collection IDs to display in the error message.
  */
 export const MAX_DISPLAY_MISSING = 5;
+
+/**
+ * Upper bound on the number of entries in one codec/filter option record.
+ */
+export const MAX_OPTION_RECORD_KEYS = 32;
