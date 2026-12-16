@@ -150,7 +150,7 @@ export const FILTER_OPTIONS = {
 			{
 				type: "number",
 				label: "bits",
-				desc: "Set bit reduction. Target simulated bit depth. Range is between 1 and 32.",
+				desc: "Set bit reduction. Target simulated bit depth. Range is between 1 and 64.",
 				defaultValue: 8,
 				min: 1,
 				max: 64,
@@ -572,7 +572,7 @@ export const FILTER_OPTIONS = {
 			{
 				type: "number",
 				label: "sensitivity",
-				desc: "Set an amount of sensitivity to frequency fluctations. Range is between 0 and 1e+06.",
+				desc: "Set an amount of sensitivity to frequency fluctations. Range is between 0 and 1000000.",
 				defaultValue: 2,
 				min: 0,
 				max: 1e6,
@@ -580,7 +580,7 @@ export const FILTER_OPTIONS = {
 			{
 				type: "number",
 				label: "basefreq",
-				desc: "Set a base frequency for smoothing. Range is between 2 and 1e+06.",
+				desc: "Set a base frequency for smoothing. Range is between 2 and 1000000.",
 				defaultValue: 22050,
 				min: 2,
 				max: 1e6,
