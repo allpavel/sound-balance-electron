@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { MAX_OPTION_RECORD_KEYS } from "@shared/constants";
 import { ENCODER_CATALOG, FILTER_CATALOG } from "@shared/ffmpeg/optionCatalog";
 import {
 	type AudioEncoderConfig,
@@ -414,7 +415,7 @@ describe("refineAudioOptions (via the real audio schema node)", () => {
 			);
 
 			it.each([
-				// Documented limitation (ticket FE-147-T1): commas are excluded
+				// Documented limitation: commas are excluded
 				// until proper filtergraph escaping lands.
 				["multi-arg function (comma)", "if(gt(x,0),x,0)"],
 				["option separator", "val(0):channel_layout=stereo"],
@@ -518,10 +519,6 @@ describe("refineAudioOptions (via the real audio schema node)", () => {
 				);
 			});
 		});
-
-		// The "text option without a declared pattern" fail-closed branch is
-		// unreachable with the shipped catalog (all seven text options have
-		// rules); it guards future catalog additions and is intentionally untested.
 	});
 
 	describe("issue reporting", () => {
@@ -703,7 +700,7 @@ describe("refineAudioOptions (via the real audio schema node)", () => {
 				...settings,
 				audio: {
 					...settings.audio,
-					filterOptions: { ["evil\u001b[31m"]: 1 },
+					filterOptions: { "evil\u001b[31m": 1 },
 				},
 			};
 			const result = safeParseSettings(hostile);
@@ -717,6 +714,67 @@ describe("refineAudioOptions (via the real audio schema node)", () => {
 				expect(issue?.pathString).not.toContain("\u001b");
 				expect(issue?.message).toBe(UNKNOWN_OPTION_MESSAGE);
 			}
+		});
+	});
+
+	describe("record-size bound", () => {
+		const oversizedRecord = Object.fromEntries(
+			Array.from(
+				{ length: MAX_OPTION_RECORD_KEYS + 1 },
+				(_, index): [string, number] => [`key${index}`, index],
+			),
+		);
+
+		it("rejects an oversized filter record with a single issue at the record path", () => {
+			const issues = expectFailure(
+				parseAudio({
+					audioFilter: "loudnorm",
+					filterOptions: oversizedRecord,
+				}),
+			);
+			expect(issues).toHaveLength(1);
+			expect(hasIssueWithPath(issues, ["filterOptions"])).toBe(true);
+		});
+
+		it("rejects an oversized codec record with a single issue at the record path", () => {
+			const issues = expectFailure(
+				parseAudio({ codecOptions: oversizedRecord }),
+			);
+			expect(issues).toHaveLength(1);
+			expect(hasIssueWithPath(issues, ["codecOptions"])).toBe(true);
+		});
+
+		it("still reports per-key issues at the bound itself", () => {
+			const boundaryRecord = Object.fromEntries(
+				Array.from(
+					{ length: MAX_OPTION_RECORD_KEYS },
+					(_, index): [string, number] => [`key${index}`, index],
+				),
+			);
+			const issues = expectFailure(
+				parseAudio({
+					audioFilter: "loudnorm",
+					filterOptions: boundaryRecord,
+				}),
+			);
+			expect(issues).toHaveLength(MAX_OPTION_RECORD_KEYS);
+			expect(hasIssueWithPath(issues, ["filterOptions"])).toBe(false);
+		});
+
+		it("fails identically on repeated parses of an oversized record", () => {
+			const first = parseAudio({
+				audioFilter: "loudnorm",
+				filterOptions: oversizedRecord,
+			});
+			const second = parseAudio({
+				audioFilter: "loudnorm",
+				filterOptions: oversizedRecord,
+			});
+			const firstMessages = expectFailure(first).map((issue) => issue.message);
+			const secondMessages = expectFailure(second).map(
+				(issue) => issue.message,
+			);
+			expect(firstMessages).toEqual(secondMessages);
 		});
 	});
 });
