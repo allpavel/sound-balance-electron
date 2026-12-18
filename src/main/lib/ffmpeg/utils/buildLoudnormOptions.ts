@@ -1,3 +1,5 @@
+import type { ValidatedAudioOptions } from "./audioOptionsGate";
+
 /*
  * sound-balance-electron
  * Copyright (C) 2026 Pavel Alloyarov
@@ -31,35 +33,38 @@ export type LoudnormTwoPassOptions = {
 	signal: AbortSignal;
 };
 
+/**
+ * `-af` argument pair for the loudnorm measurement pass.
+ *
+ * @param gate - Successfully validated audio options.
+ * @returns `["-af", "loudnorm=<options>:print_format=json"]`.
+ */
 export const buildLoudnormFirstPassOptions = (
-	options: LoudnormTwoPassOptions,
-) => {
-	const optionsArray = Object.entries(options.filterOptions);
-	if (optionsArray.length > 0) {
-		const filterArgs = optionsArray
-			.map(([k, v]) => `${k}=${typeof v === "boolean" ? (v ? "1" : "0") : v}`)
-			.join(":");
-		return ["-af", `loudnorm=${filterArgs}:print_format=json`];
-	}
-	return ["-af", `loudnorm=print_format=json`];
+	gate: ValidatedAudioOptions,
+): readonly string[] => {
+	const pairs = gate.fragments.filterPairs;
+	const options = pairs.length === 0 ? "" : `${pairs.join(":")}:`;
+	return ["-af", `loudnorm=${options}print_format=json`];
 };
 
+/**
+ * `-af` argument pair for the loudnorm application pass.
+ *
+ * @param gate - Successfully validated audio options.
+ * @param stats - First-pass measurements (see {@link Stats}).
+ * @returns `["-af", "loudnorm=measured_…:linear=1:<options>"]`.
+ */
 export const buildLoudnormSecondPassOptions = (
-	options: Record<string, string | number | boolean>,
+	gate: ValidatedAudioOptions,
 	stats: Stats,
-) => {
-	const optionsArray = Object.entries(options);
+): readonly string[] => {
 	const filterArgs: string[] = [
 		`measured_I=${stats.measured_I}`,
 		`measured_LRA=${stats.measured_LRA}`,
 		`measured_TP=${stats.measured_TP}`,
-		`measured_tresh=${stats.measured_thresh}`,
+		`measured_thresh=${stats.measured_thresh}`,
 		"linear=1",
+		...gate.fragments.filterPairs,
 	];
-	if (optionsArray.length > 0) {
-		for (const [k, v] of optionsArray) {
-			filterArgs.push(`${k}=${v}`);
-		}
-	}
 	return ["-af", `loudnorm=${filterArgs.join(":")}`];
 };

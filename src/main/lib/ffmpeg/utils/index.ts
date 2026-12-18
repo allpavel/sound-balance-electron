@@ -20,6 +20,7 @@ export type { ValidatedAudioOptions } from "./audioOptionsGate";
 export {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
+	type Stats,
 } from "./buildLoudnormOptions";
 export {
 	normalizeFfmpegInput,
