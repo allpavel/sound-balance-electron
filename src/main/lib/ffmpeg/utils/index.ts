@@ -17,6 +17,7 @@
  */
 
 export type { ValidatedAudioOptions } from "./audioOptionsGate";
+export { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 export {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,

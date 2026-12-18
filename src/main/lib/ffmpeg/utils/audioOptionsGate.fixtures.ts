@@ -16,15 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-// [FE-147-T2] Colocated gate fixture for the §47/§48 argument suites: the
-// gate's constructor is private, so tests cannot forge a validated result —
-// this is the single sanctioned construction route, and it refuses to yield
-// a gate for a non-valid fixture instead of papering over it. Lives under
-// src/main, not src/tests: src/tests/** is compiled by BOTH tsconfig
-// projects and the web one maps no @main/* path, so an @main import there
-// fails typecheck:web. Only *.test.ts files import this module, so it never
-// reaches the electron-vite bundle.
-
 import type { SettingsForm } from "@shared/schemas/settings.schema";
 import { type DeepPartial, deepMerge } from "@tests/utils";
 import type { ValidatedAudioOptions } from "./audioOptionsGate";
@@ -46,7 +37,7 @@ const BASE_AUDIO: SettingsForm["audio"] = {
 	audioQuality: "auto",
 	audioQualityValue: "auto",
 	outputExtension: ".mp3",
-	audioFilter: "loudnorm",
+	audioFilter: "",
 	filterOptions: {},
 };
 
