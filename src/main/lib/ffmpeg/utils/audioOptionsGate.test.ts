@@ -30,29 +30,6 @@ import {
 } from "./audioOptionsGate";
 
 /**
- * Builds a validated audio-options gate from a settings patch.
- *
- * @param audioPatch - Deep-merged patch over the factory's schema-valid audio
- *   node (the same patch shape {@link getValidSettings} accepts for `audio`).
- *   Required on purpose: `deepMerge` replaces a key whole when the override
- *   value is `undefined`, so an omitted patch would corrupt the audio node
- *   instead of leaving the factory defaults in place.
- * @returns The validated gate.
- * @throws When the patched audio node is not schema-valid.
- */
-export function getValidatedAudioOptions(
-	audioPatch: DeepPartial<SettingsForm["audio"]>,
-): ValidatedAudioOptions {
-	const gate = validateAudioOptions(
-		getValidSettings({ audio: audioPatch }).audio,
-	);
-	if (isRejectedAudioOptions(gate)) {
-		throw new Error(`test fixture must validate: ${gate.error.message}`);
-	}
-	return gate;
-}
-
-/**
  * Rejects the harness unless the gate accepted, narrowing without assertions.
  *
  * @param gate - Gate result to inspect.
