@@ -26,8 +26,7 @@
 // reaches the electron-vite bundle.
 
 import type { SettingsForm } from "@shared/schemas/settings.schema";
-import { getValidSettings } from "@tests/factories";
-import type { DeepPartial } from "@tests/utils";
+import { type DeepPartial, deepMerge } from "@tests/utils";
 import type { ValidatedAudioOptions } from "./audioOptionsGate";
 import {
 	isRejectedAudioOptions,
@@ -35,22 +34,38 @@ import {
 } from "./audioOptionsGate";
 
 /**
- * Builds a validated audio-options gate from a settings patch.
+ * Minimal schema-valid audio node the fixture's patches merge over.
+ * Records start EMPTY (unlike the @tests/factories default, which carries
+ * compression_level and I/LRA), because a deep merge can never remove keys —
+ * so with populated defaults no patch could express an empty record or a
+ * record containing only its own keys.
+ */
+const BASE_AUDIO: SettingsForm["audio"] = {
+	audioCodec: "libmp3lame",
+	codecOptions: {},
+	audioQuality: "auto",
+	audioQualityValue: "auto",
+	outputExtension: ".mp3",
+	audioFilter: "loudnorm",
+	filterOptions: {},
+};
+
+/**
+ * Builds a validated audio-options gate from a patch deep-merged over
+ * {@link BASE_AUDIO}.
  *
- * @param audioPatch - Deep-merged patch over the factory's schema-valid audio
- *   node (the same patch shape {@link getValidSettings} accepts for `audio`).
- *   Required on purpose: `deepMerge` replaces a key whole when the override
- *   value is `undefined`, so an omitted patch would corrupt the audio node
- *   instead of leaving the factory defaults in place.
+ * Patches are authoritative for the option records: records merge key-wise
+ * over empty defaults, so a patch's record is exactly the record the gate
+ * serializes. Scalars default to libmp3lame/loudnorm/auto.
+ *
+ * @param audioPatch - Patch over the fixture's base audio node.
  * @returns The validated gate.
- * @throws When the patched audio node is not schema-valid.
+ * @throws When the merged audio node is not schema-valid.
  */
 export function getValidatedAudioOptions(
 	audioPatch: DeepPartial<SettingsForm["audio"]>,
 ): ValidatedAudioOptions {
-	const gate = validateAudioOptions(
-		getValidSettings({ audio: audioPatch }).audio,
-	);
+	const gate = validateAudioOptions(deepMerge(BASE_AUDIO, audioPatch));
 	if (isRejectedAudioOptions(gate)) {
 		throw new Error(`test fixture must validate: ${gate.error.message}`);
 	}
