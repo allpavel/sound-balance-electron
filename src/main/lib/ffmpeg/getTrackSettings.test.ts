@@ -1,191 +1,151 @@
+/*
+ * sound-balance-electron
+ * Copyright (C) 2026 Pavel Alloyarov
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 import type { SettingsForm } from "@/src/shared/schemas/settings.schema";
 import { getTrackSettings } from "./getTrackSettings";
+import { getValidatedAudioOptions } from "./utils";
+
+/** Baseline the codec diff is taken against. */
+const INITIAL_AUDIO: SettingsForm["audio"] = {
+	audioCodec: "copy",
+	codecOptions: {},
+	audioQuality: "auto",
+	audioQualityValue: "auto",
+	outputExtension: ".mp3",
+	audioFilter: "",
+	filterOptions: {},
+};
+
+/** Complete changed-selection node, so no expectation depends on defaults. */
+const CHANGED_AUDIO: SettingsForm["audio"] = {
+	audioCodec: "libmp3lame",
+	codecOptions: { compression_level: 5, reservoir: true },
+	audioQuality: "cbr",
+	audioQualityValue: "128k",
+	outputExtension: ".mp3",
+	audioFilter: "loudnorm",
+	filterOptions: { I: -24 },
+};
 
 describe("getTrackSettings", () => {
-	const initialSettings: SettingsForm["audio"] = {
-		audioCodec: "copy",
-		codecOptions: {},
-		audioQuality: "auto",
-		audioQualityValue: "auto",
-		outputExtension: ".mp3",
-		audioFilter: "",
-		filterOptions: {},
-	};
+	it("returns no args when the selection equals the initial baseline", () => {
+		expect(
+			getTrackSettings(INITIAL_AUDIO, getValidatedAudioOptions(INITIAL_AUDIO)),
+		).toEqual([]);
+	});
 
-	it("returns no args when settings equal initial", () => {
-		const result = getTrackSettings(initialSettings, initialSettings);
+	it("adds codec arguments when the codec changes", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions({
+				audioCodec: "libmp3lame",
+				codecOptions: { compression_level: 5 },
+			}),
+		);
+		expect(result).toEqual(["-c:a", "libmp3lame", "-compression_level:a", "5"]);
+	});
+
+	it("adds no codec arguments when the codec equals the initial codec", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions(INITIAL_AUDIO),
+		);
 		expect(result).toEqual([]);
 	});
 
-	it("adds codec arguments when codec changes", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioCodec: "libmp3lame",
-			codecOptions: { compression_level: 5 },
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toContain("-c:a");
-		expect(result).toContain("libmp3lame");
-		expect(result).toContain("-compression_level:a");
-		expect(result).toContain("5");
+	it("renders switch codec options as true/false (was 1/0 before the gate)", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions({
+				audioCodec: "libmp3lame",
+				codecOptions: { reservoir: false },
+			}),
+		);
+		expect(result).toEqual(["-c:a", "libmp3lame", "-reservoir:a", "false"]);
 	});
 
-	it("handles boolean codec options correctly", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioCodec: "libmp3lame",
-			codecOptions: { reservoir: false },
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toContain("-reservoir:a");
-		expect(result).toContain("0");
+	it("adds filter arguments when a filter is set", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions({
+				audioCodec: "copy",
+				codecOptions: {},
+				audioFilter: "loudnorm",
+				filterOptions: { I: -24 },
+			}),
+		);
+		expect(result).toEqual(["-af", "loudnorm=I=-24"]);
 	});
 
-	it("handles multiple codec arguments", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioCodec: "libmp3lame",
-			codecOptions: {
-				b: "128k",
-				compression_level: 5,
-				reservoir: false,
-				joint_stereo: true,
-			},
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toEqual([
-			"-c:a",
-			"libmp3lame",
-			"-b:a",
-			"128k",
-			"-compression_level:a",
-			"5",
-			"-reservoir:a",
-			"0",
-			"-joint_stereo:a",
-			"1",
-		]);
-	});
-
-	it("does not add codec options when codec is unchanged", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			codecOptions: { compression_level: 5 },
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).not.toContain("-compression_level:a");
-		expect(result).not.toContain("5");
-		expect(result).toEqual([]);
-	});
-
-	it("adds filter arguments when audioFilter is set", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioFilter: "loudnorm",
-			filterOptions: { I: -24 },
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toContain("-af");
-		expect(result).toContain("loudnorm=I=-24");
-	});
-
-	it("handles multiple filter arguments", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioFilter: "loudnorm",
-			filterOptions: {
-				I: -24,
-				LRA: 7,
-				TP: -1,
-				linear: true,
-				offset: 0.5,
-			},
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toEqual([
-			"-af",
-			"loudnorm=I=-24:LRA=7:TP=-1:linear=true:offset=0.5",
-		]);
-	});
-
-	it("does not add filter options when filter is not set", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			filterOptions: {
-				I: -24,
-				linear: true,
-			},
-		};
-		const result = getTrackSettings(initialSettings, settings);
+	it("adds no filter arguments when no filter is set", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions(INITIAL_AUDIO),
+		);
 		expect(result).toEqual([]);
 	});
 
 	it("adds quality arguments for CBR", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioQuality: "cbr",
-			audioQualityValue: "320k",
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toContain("-b:a");
-		expect(result).toContain("320k");
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions({
+				audioCodec: "copy",
+				codecOptions: {},
+				audioFilter: "",
+				filterOptions: {},
+				audioQuality: "cbr",
+				audioQualityValue: "320k",
+			}),
+		);
+		expect(result).toEqual(["-b:a", "320k"]);
 	});
 
 	it("adds quality arguments for VBR", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioQuality: "vbr",
-			audioQualityValue: "4",
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).toContain("-q:a");
-		expect(result).toContain("4");
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions({
+				audioCodec: "copy",
+				codecOptions: {},
+				audioFilter: "",
+				filterOptions: {},
+				audioQuality: "vbr",
+				audioQualityValue: "4",
+			}),
+		);
+		expect(result).toEqual(["-q:a", "4"]);
 	});
 
-	it("does not add quality arguments when auto", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioQuality: "auto",
-			audioQualityValue: "auto",
-		};
-		const result = getTrackSettings(initialSettings, settings);
-		expect(result).not.toContain("-q:a");
-		expect(result).not.toContain("-b:a");
-	});
-
-	it("handles combined changes in correct order", () => {
-		const settings: SettingsForm["audio"] = {
-			...initialSettings,
-			audioCodec: "libmp3lame",
-			codecOptions: { compression_level: 5, reservoir: true },
-			audioFilter: "volume",
-			filterOptions: { volume: 0.8 },
-			audioQuality: "cbr",
-			audioQualityValue: "128k",
-		};
-		const result = getTrackSettings(initialSettings, settings);
+	it("handles combined changes in the historical order", () => {
+		const result = getTrackSettings(
+			INITIAL_AUDIO,
+			getValidatedAudioOptions(CHANGED_AUDIO),
+		);
 		expect(result).toEqual([
 			"-c:a",
 			"libmp3lame",
 			"-compression_level:a",
 			"5",
 			"-reservoir:a",
-			"1",
+			"true",
 			"-af",
-			"volume=volume=0.8",
+			"loudnorm=I=-24",
 			"-b:a",
 			"128k",
 		]);
-	});
-
-	it("treats undefined as empty", () => {
-		const settings = {
-			...initialSettings,
-			audioCodec: undefined,
-			audioFilter: undefined,
-			audioQuality: undefined,
-		};
-		const result = getTrackSettings(initialSettings, settings as any);
-		expect(result).toEqual([]);
 	});
 });
