@@ -15,8 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-export { buildCodecOptions } from "./buildCodecOptions";
-export { buildFilter } from "./buildFilter";
+
+export type { ValidatedAudioOptions } from "./audioOptionsGate";
 export {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
