@@ -16,7 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export type { ValidatedAudioOptions } from "./audioOptionsGate";
+export {
+	isRejectedAudioOptions,
+	ValidatedAudioOptions,
+	validateAudioOptions,
+} from "./audioOptionsGate";
 export { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 export {
 	buildLoudnormFirstPassOptions,

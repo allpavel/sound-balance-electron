@@ -19,6 +19,7 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { STOP_GRACE_PERIOD_MS } from "@main/constants";
+import { ValidatedAudioOptions } from "@main/lib/ffmpeg/utils";
 import { isDirectory } from "@main/lib/utils";
 import { MAX_PATH_LENGTH } from "@shared/constants";
 import type { Data } from "@shared/schemas/data.schema";
@@ -251,6 +252,29 @@ describe("processing.service", () => {
 				data,
 				STRUCTURAL_ERROR_PREFIX,
 			);
+		});
+
+		it("constructs no process manager for a hostile settings payload", async () => {
+			const valid = getValidData();
+			const data = {
+				...valid,
+				settings: {
+					...valid.settings,
+					audio: {
+						...valid.settings.audio,
+						filterOptions: { I: -999 },
+					},
+				},
+			};
+			await expectStartProcessingRejects(
+				mockEvent,
+				data,
+				SETTINGS_ERROR_PREFIX,
+			);
+			expect(ProcessManager).not.toHaveBeenCalled();
+			expect(TwoPassProcessManager).not.toHaveBeenCalled();
+			expect(mockProcessManager.run).not.toHaveBeenCalled();
+			expect(mockTwoPassProcessManager.run).not.toHaveBeenCalled();
 		});
 	});
 
@@ -713,11 +737,7 @@ describe("processing.service", () => {
 				output: path.join("/music/output", "track-1.mp3"),
 				globalSettings: ["-y"],
 				trackSettings: [],
-				filterOptions: {
-					I: -24,
-					LRA: 7,
-					linear: true,
-				},
+				gate: expect.any(ValidatedAudioOptions),
 				signal: expect.any(AbortSignal),
 			});
 		});

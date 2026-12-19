@@ -1,5 +1,3 @@
-import type { ValidatedAudioOptions } from "./audioOptionsGate";
-
 /*
  * sound-balance-electron
  * Copyright (C) 2026 Pavel Alloyarov
@@ -17,20 +15,15 @@ import type { ValidatedAudioOptions } from "./audioOptionsGate";
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
+import type { ValidatedAudioOptions } from "./audioOptionsGate";
+
 export type Stats = {
 	measured_I: number;
 	measured_LRA: number;
 	measured_TP: number;
 	measured_thresh: number;
 	measured_offset: number;
-};
-
-export type LoudnormTwoPassOptions = {
-	input: string;
-	output: string;
-	globalSettings: string[];
-	filterOptions: Record<string, string | number | boolean>;
-	signal: AbortSignal;
 };
 
 /**

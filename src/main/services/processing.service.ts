@@ -24,6 +24,10 @@ import {
 	STOP_GRACE_PERIOD_MS,
 } from "@main/constants";
 import { getGlobalSettings, getTrackSettings } from "@main/lib/ffmpeg";
+import {
+	isRejectedAudioOptions,
+	validateAudioOptions,
+} from "@main/lib/ffmpeg/utils";
 import { getTrackTitle, isDirectory } from "@main/lib/utils";
 import { ProcessManager } from "@main/services/ffmpeg/processManager";
 import type { Data } from "@shared/schemas/data.schema";
@@ -118,6 +122,13 @@ export const startProcessing = async (
 
 	const settings = settingsResult.data;
 
+	const audioGate = validateAudioOptions(settings.audio);
+	if (isRejectedAudioOptions(audioGate)) {
+		throw new Error(
+			"Processing payload validation failed — settings are invalid: audio options rejected at the spawn boundary",
+		);
+	}
+
 	if (!Array.isArray(data.tracks)) {
 		throw new Error(
 			"Processing payload validation failed: 'tracks' must be an array",
@@ -155,10 +166,10 @@ export const startProcessing = async (
 	const queue = new PQueue({ concurrency: +settings.global.concurrency });
 
 	const globalSettings = getGlobalSettings(settings.global);
-	const trackSettings = getTrackSettings(INITIALSETTINGS.audio, settings.audio);
+	const trackSettings = getTrackSettings(INITIALSETTINGS.audio, audioGate);
 	const isTwoPass =
-		settings.audio.audioFilter === "loudnorm" &&
-		settings.audio.filterOptions?.linear !== false;
+		audioGate.audio.audioFilter === "loudnorm" &&
+		audioGate.audio.filterOptions?.linear !== false;
 
 	for (const track of validTracks) {
 		if (!track.filePath || track.status !== "pending") continue;
@@ -204,7 +215,7 @@ export const startProcessing = async (
 						output: outputFile,
 						globalSettings,
 						trackSettings,
-						filterOptions: settings.audio.filterOptions,
+						gate: audioGate,
 						signal: signal,
 					});
 				} else if (proc instanceof ProcessManager) {
