@@ -154,12 +154,12 @@ describe("tests/factories", () => {
 				},
 				audio: {
 					audioCodec: "libmp3lame",
-					codecOptions: { compression_level: 5 },
+					codecOptions: {},
 					audioQuality: "vbr",
 					audioQualityValue: "4",
 					outputExtension: ".mp3",
 					audioFilter: "loudnorm",
-					filterOptions: { I: -24, LRA: 7 },
+					filterOptions: {},
 				},
 			});
 		});
@@ -171,7 +171,7 @@ describe("tests/factories", () => {
 			});
 			expect(settings.global.concurrency).toBe(9);
 			expect(settings.global.outputDirectoryPath).toBe("/music/output");
-			expect(settings.audio.filterOptions).toEqual({ I: -16, LRA: 7 });
+			expect(settings.audio.filterOptions).toEqual({ I: -16 });
 			expect(settings.audio.audioCodec).toBe("libmp3lame");
 		});
 

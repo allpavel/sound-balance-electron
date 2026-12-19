@@ -48,12 +48,12 @@ const DEFAULT_SETTINGS: SettingsForm = {
 	},
 	audio: {
 		audioCodec: "libmp3lame",
-		codecOptions: { compression_level: 5 },
+		codecOptions: {},
 		audioQuality: "vbr",
 		audioQualityValue: "4",
 		outputExtension: ".mp3",
 		audioFilter: "loudnorm",
-		filterOptions: { I: -24, LRA: 7 },
+		filterOptions: {},
 	},
 };
 
