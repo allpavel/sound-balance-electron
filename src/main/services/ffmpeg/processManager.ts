@@ -21,7 +21,7 @@ export type ProcessManagerOptions = {
 	input: string;
 	output: string;
 	globalSettings: string[];
-	trackSettings: string[];
+	trackSettings: readonly string[];
 };
 
 export class ProcessManager extends BaseProcess {

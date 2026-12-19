@@ -56,14 +56,13 @@ export default function Codecs() {
 				placeholder="Choose a codec…"
 				data={CODEC_SELECT_DATA}
 				searchable
-				clearable
 				{...form.getInputProps("audio.audioCodec")}
 				onOptionSubmit={(value) => {
 					form.setFieldValue("audio.audioCodec", value);
 					form.setFieldValue("audio.codecOptions", {});
 				}}
 			/>
-			{activeCodec && <CodecOptions codec={activeCodec} />}
+			{activeCodec !== "copy" && <CodecOptions codec={activeCodec} />}
 		</Stack>
 	);
 }

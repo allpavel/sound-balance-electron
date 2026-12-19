@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
+import { getValidatedAudioOptions } from "@main/lib/ffmpeg/utils";
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
@@ -39,7 +41,10 @@ describe("TwoPassProcessManager", () => {
 		output: "output.mp3",
 		globalSettings: ["-y", "-loglevel", "error"],
 		trackSettings: ["-codec:a", "libmp3lame"],
-		filterOptions: { linear: true, I: -16 },
+		gate: getValidatedAudioOptions({
+			audioFilter: "loudnorm",
+			filterOptions: { linear: true, I: -16 },
+		}),
 		signal: new AbortController().signal,
 	};
 
@@ -73,7 +78,10 @@ describe("TwoPassProcessManager", () => {
 		it("should build and execute first pass args in the correct order", async () => {
 			mockstderrData(stderrData);
 			await tpm.run(baseOptions);
-			expect(buildLoudnormFirstPassOptions).toHaveBeenCalledWith(baseOptions);
+			expect(buildLoudnormFirstPassOptions).toHaveBeenCalledWith(
+				baseOptions.gate,
+			);
+			expect(buildLoudnormFirstPassOptions).toHaveBeenCalledTimes(1);
 			expect(runProcessingSpy).toHaveBeenNthCalledWith(1, [
 				"-y",
 				"-loglevel",
@@ -109,7 +117,7 @@ describe("TwoPassProcessManager", () => {
 			mockstderrData(stderrData);
 			await tpm.run(baseOptions);
 			expect(buildLoudnormSecondPassOptions).toHaveBeenCalledWith(
-				baseOptions.filterOptions,
+				baseOptions.gate,
 				{
 					measured_I: "-20.0",
 					measured_LRA: "5.0",

@@ -16,34 +16,39 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { buildCodecOptions, buildFilter } from "@main/lib/ffmpeg/utils";
+import type { ValidatedAudioOptions } from "@main/lib/ffmpeg/utils";
 import type { SettingsForm } from "@shared/schemas/settings.schema";
 
+/**
+ * FFmpeg argument fragments for the per-track audio selection.
+ *
+ * Emits, in order: the `-c:a` pair with the encoder options when the codec
+ * differs from the initial baseline, the `-af` pair when a filter is
+ * selected, and the quality pair for CBR/VBR modes.
+ *
+ * @param initialSettings - Factory-baseline audio settings (`INITIALSETTINGS`).
+ * @param gate            - Gate-validated audio settings for this batch.
+ * @returns The argument fragments for the track.
+ */
 export const getTrackSettings = (
 	initialSettings: SettingsForm["audio"],
-	settings: SettingsForm["audio"],
-) => {
+	gate: ValidatedAudioOptions,
+): readonly string[] => {
 	const result: string[] = [];
+	const { audio } = gate;
 
-	if (
-		settings.audioCodec &&
-		settings.audioCodec !== initialSettings.audioCodec
-	) {
-		const options = buildCodecOptions(settings.codecOptions);
-		result.push("-c:a", settings.audioCodec, ...options);
+	if (audio.audioCodec !== initialSettings.audioCodec) {
+		result.push("-c:a", audio.audioCodec, ...gate.fragments.codecOptionArgs);
 	}
-	if (settings.audioFilter) {
-		const filter = buildFilter(settings.audioFilter, settings.filterOptions);
-		if (filter) {
-			result.push(...filter);
-		}
+	if (gate.fragments.filterArg !== null) {
+		result.push("-af", gate.fragments.filterArg);
 	}
-	const audioQuality = settings.audioQuality;
+	const audioQuality = audio.audioQuality;
 	if (audioQuality !== "auto") {
 		if (audioQuality === "cbr") {
-			result.push("-b:a", settings.audioQualityValue);
+			result.push("-b:a", audio.audioQualityValue);
 		} else if (audioQuality === "vbr") {
-			result.push("-q:a", settings.audioQualityValue);
+			result.push("-q:a", audio.audioQualityValue);
 		}
 	}
 	return result;

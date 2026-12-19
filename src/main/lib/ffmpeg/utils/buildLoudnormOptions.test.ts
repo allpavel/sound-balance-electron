@@ -15,72 +15,69 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
-	type LoudnormTwoPassOptions,
 	type Stats,
 } from "./buildLoudnormOptions";
 
-const options: LoudnormTwoPassOptions = {
-	input: "input.mp3",
-	output: "output.mp3",
-	globalSettings: [],
-	filterOptions: {},
-	signal: {} as any,
-};
-
-const stats: Stats = {
+const STATS: Stats = {
 	measured_I: -23.5,
 	measured_LRA: 6.8,
 	measured_TP: -1.2,
-	measured_thresh: -30.0,
+	measured_thresh: -30,
 	measured_offset: 0.5,
 };
 
 describe("buildLoudnormFirstPassOptions", () => {
-	it("returns basic loudnorm when no options", () => {
-		expect(buildLoudnormFirstPassOptions(options)).toEqual([
-			"-af",
-			"loudnorm=print_format=json",
-		]);
+	it("appends the user options before print_format=json", () => {
+		expect(
+			buildLoudnormFirstPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: { I: -24, LRA: 7 },
+				}),
+			),
+		).toEqual(["-af", "loudnorm=I=-24:LRA=7:print_format=json"]);
 	});
-	it("handles multiple filter options", () => {
-		const valid = {
-			...options,
-			filterOptions: {
-				I: -24,
-				LRA: 7,
-				offset: 0.5,
-				mode: "downward",
-			},
-		};
-		expect(buildLoudnormFirstPassOptions(valid)).toEqual([
-			"-af",
-			"loudnorm=I=-24:LRA=7:offset=0.5:mode=downward:print_format=json",
-		]);
+
+	it("renders switch options as true/false (was 1/0 before the gate)", () => {
+		expect(
+			buildLoudnormFirstPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: { linear: true },
+				}),
+			),
+		).toEqual(["-af", "loudnorm=linear=true:print_format=json"]);
 	});
-	it("handles boolean options correctly", () => {
-		const valid = {
-			...options,
-			filterOptions: {
-				linear: true,
-				dual_mono: false,
-			},
-		};
-		expect(buildLoudnormFirstPassOptions(valid)).toEqual([
-			"-af",
-			"loudnorm=linear=1:dual_mono=0:print_format=json",
-		]);
+
+	it("omits the option segment when the record is empty", () => {
+		expect(
+			buildLoudnormFirstPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: {},
+				}),
+			),
+		).toEqual(["-af", "loudnorm=print_format=json"]);
 	});
 });
 
 describe("buildLoudnormSecondPassOptions", () => {
-	it("builds second pass with measured stats", () => {
-		const options = { I: -24, LRA: 7 };
-		expect(buildLoudnormSecondPassOptions(options, stats)).toEqual([
+	it("builds the application pass with the upstream measured_* keys", () => {
+		expect(
+			buildLoudnormSecondPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: { I: -24, LRA: 7 },
+				}),
+				STATS,
+			),
+		).toEqual([
 			"-af",
-			`loudnorm=measured_I=${stats.measured_I}:measured_LRA=${stats.measured_LRA}:measured_TP=${stats.measured_TP}:measured_tresh=${stats.measured_thresh}:linear=1:I=${options.I}:LRA=${options.LRA}`,
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:linear=1:I=-24:LRA=7",
 		]);
 	});
 });

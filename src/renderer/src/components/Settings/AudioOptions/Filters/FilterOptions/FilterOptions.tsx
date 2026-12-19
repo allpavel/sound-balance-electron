@@ -18,9 +18,9 @@
 
 import { Alert, Stack, Text } from "@mantine/core";
 import { OptionFields } from "@renderer/components/Settings/OptionFields/OptionFields";
-import { FILTER_OPTIONS } from "@renderer/components/Settings/settings.constants";
 import { isAudioFilterName } from "@renderer/components/Settings/utils/settingsGuards";
 import { palette } from "@renderer/theme/tokens";
+import { FILTER_OPTIONS } from "@shared/ffmpeg/optionCatalog";
 import type {
 	AUDIO_FILTER_NAMES,
 	AudioFilterConfig,

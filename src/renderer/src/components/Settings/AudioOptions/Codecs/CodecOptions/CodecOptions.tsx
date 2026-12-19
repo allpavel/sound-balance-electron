@@ -18,23 +18,14 @@
 
 import { Alert, Stack, Text } from "@mantine/core";
 import { OptionFields } from "@renderer/components/Settings/OptionFields/OptionFields";
-import { ENCODER_OPTIONS } from "@renderer/components/Settings/settings.constants";
 import { palette } from "@renderer/theme/tokens";
+import { ENCODER_CATALOG } from "@shared/ffmpeg/optionCatalog";
 import type {
 	AUDIO_ENCODER_NAMES,
 	AudioEncoderConfig,
 } from "@shared/schemas/settings.schema";
 import { TriangleAlert } from "lucide-react";
 import type { JSX } from "react";
-
-/**
- * Widened, indexable view of the encoder configuration table.
- * See the identical pattern (and rationale) in `FilterOptions.tsx`:
- * annotated constant = compiler-checked widening, never an `as` assertion.
- */
-const ENCODER_CONFIGS: Readonly<
-	Partial<Record<AUDIO_ENCODER_NAMES | "copy", AudioEncoderConfig>>
-> = ENCODER_OPTIONS;
 
 /**
  * Renders the parameter form for the selected audio codec.
@@ -51,7 +42,7 @@ export function CodecOptions({
 		return null;
 	}
 
-	const config: AudioEncoderConfig | undefined = ENCODER_CONFIGS[codec];
+	const config: AudioEncoderConfig | undefined = ENCODER_CATALOG[codec];
 
 	if (!config) {
 		return (

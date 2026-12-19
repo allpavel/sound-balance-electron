@@ -22,6 +22,7 @@ import {
 	NULL_BYTE_PATTERN,
 	PATH_TRAVERSAL_PATTERN,
 } from "@shared/constants";
+import { refineAudioOptions } from "@shared/ffmpeg/optionConstraints";
 import { optionsSchema } from "@shared/schemas/options.schema";
 import { z } from "zod";
 
@@ -246,18 +247,24 @@ const audioBaseSchema = z.object({
 	),
 });
 const audioSchema = z.discriminatedUnion("audioQuality", [
-	audioBaseSchema.extend({
-		audioQuality: z.literal("cbr"),
-		audioQualityValue: cbrSchema,
-	}),
-	audioBaseSchema.extend({
-		audioQuality: z.literal("vbr"),
-		audioQualityValue: vbrSchema,
-	}),
-	audioBaseSchema.extend({
-		audioQuality: z.literal("auto"),
-		audioQualityValue: z.literal("auto"),
-	}),
+	audioBaseSchema
+		.extend({
+			audioQuality: z.literal("cbr"),
+			audioQualityValue: cbrSchema,
+		})
+		.superRefine(refineAudioOptions),
+	audioBaseSchema
+		.extend({
+			audioQuality: z.literal("vbr"),
+			audioQualityValue: vbrSchema,
+		})
+		.superRefine(refineAudioOptions),
+	audioBaseSchema
+		.extend({
+			audioQuality: z.literal("auto"),
+			audioQualityValue: z.literal("auto"),
+		})
+		.superRefine(refineAudioOptions),
 ]);
 
 export const looseSettingsSchema = z.object({

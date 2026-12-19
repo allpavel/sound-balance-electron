@@ -15,11 +15,17 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-export { buildCodecOptions } from "./buildCodecOptions";
-export { buildFilter } from "./buildFilter";
+
+export {
+	isRejectedAudioOptions,
+	ValidatedAudioOptions,
+	validateAudioOptions,
+} from "./audioOptionsGate";
+export { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 export {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
+	type Stats,
 } from "./buildLoudnormOptions";
 export {
 	normalizeFfmpegInput,

@@ -18,6 +18,8 @@
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
+	type Stats,
+	type ValidatedAudioOptions,
 } from "@main/lib/ffmpeg/utils";
 import { BaseProcess } from "./baseProcess";
 
@@ -25,17 +27,9 @@ export type LoudnormTwoPassOptions = {
 	input: string;
 	output: string;
 	globalSettings: string[];
-	trackSettings: string[];
-	filterOptions: Record<string, string | number | boolean>;
+	trackSettings: readonly string[];
+	gate: ValidatedAudioOptions;
 	signal: AbortSignal;
-};
-
-type Stats = {
-	measured_I: number;
-	measured_LRA: number;
-	measured_TP: number;
-	measured_thresh: number;
-	measured_offset: number;
 };
 
 export class TwoPassProcessManager extends BaseProcess {
@@ -59,21 +53,15 @@ export class TwoPassProcessManager extends BaseProcess {
 	}
 
 	async run(options: LoudnormTwoPassOptions): Promise<void> {
-		const {
-			input,
-			output,
-			globalSettings,
-			trackSettings,
-			filterOptions,
-			signal,
-		} = options;
+		const { input, output, globalSettings, trackSettings, gate, signal } =
+			options;
 
 		if (signal.aborted) {
 			throw new Error("Processing aborted before start");
 		}
 
 		// First pass: measure loudness
-		const firstPassFilter = buildLoudnormFirstPassOptions(options);
+		const firstPassFilter = buildLoudnormFirstPassOptions(gate);
 		const firstPassArgs = [
 			...globalSettings,
 			"-i",
@@ -97,7 +85,7 @@ export class TwoPassProcessManager extends BaseProcess {
 
 		// Prepare second pass with measured values
 		const secondPassFilter = buildLoudnormSecondPassOptions(
-			filterOptions,
+			gate,
 			measuredParams,
 		);
 		const secondPassArgs = [
