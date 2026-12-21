@@ -17,14 +17,11 @@
  */
 
 import type { ValidatedAudioOptions } from "./audioOptionsGate";
-
-export type Stats = {
-	measured_I: number;
-	measured_LRA: number;
-	measured_TP: number;
-	measured_thresh: number;
-	measured_offset: number;
-};
+import {
+	assertFiniteStats,
+	SERIALIZED_MEASUREMENT_KEYS,
+	type Stats,
+} from "./loudnormStats";
 
 /**
  * `-af` argument pair for the loudnorm measurement pass.
@@ -51,13 +48,12 @@ export const buildLoudnormSecondPassOptions = (
 	gate: ValidatedAudioOptions,
 	stats: Stats,
 ): readonly string[] => {
+	assertFiniteStats(stats);
 	const filterArgs: string[] = [
-		`measured_I=${stats.measured_I}`,
-		`measured_LRA=${stats.measured_LRA}`,
-		`measured_TP=${stats.measured_TP}`,
-		`measured_thresh=${stats.measured_thresh}`,
+		...SERIALIZED_MEASUREMENT_KEYS.map((key) => `${key}=${stats[key]}`),
 		"linear=1",
 		...gate.fragments.filterPairs,
 	];
+
 	return ["-af", `loudnorm=${filterArgs.join(":")}`];
 };
