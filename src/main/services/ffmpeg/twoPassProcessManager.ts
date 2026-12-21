@@ -18,7 +18,7 @@
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
-	type Stats,
+	parseLoudnormStats,
 	type ValidatedAudioOptions,
 } from "@main/lib/ffmpeg/utils";
 import { BaseProcess } from "./baseProcess";
@@ -33,25 +33,6 @@ export type LoudnormTwoPassOptions = {
 };
 
 export class TwoPassProcessManager extends BaseProcess {
-	private extractStatsFromStderr(stderr: string): Stats {
-		const match = stderr.match(/\{[\s\S]*\}/);
-		if (!match) {
-			throw new Error("Could not find loudnorm stats in stderr output");
-		}
-		try {
-			const parsed = JSON.parse(match[0]);
-			return {
-				measured_I: parsed.input_i ?? parsed.measured_I,
-				measured_LRA: parsed.input_lra ?? parsed.measured_LRA,
-				measured_TP: parsed.input_tp ?? parsed.measured_TP,
-				measured_thresh: parsed.input_thresh ?? parsed.measured_thresh,
-				measured_offset: parsed.target_offset ?? parsed.measured_offset,
-			};
-		} catch (err) {
-			throw new Error(`Failed to parse loudnorm stats: ${err}`);
-		}
-	}
-
 	async run(options: LoudnormTwoPassOptions): Promise<void> {
 		const { input, output, globalSettings, trackSettings, gate, signal } =
 			options;
@@ -74,25 +55,12 @@ export class TwoPassProcessManager extends BaseProcess {
 		// Run first pass
 		await this.runProcessing(firstPassArgs);
 
-		const stats = this.extractStatsFromStderr(this.stderrData);
-		const measuredParams: Stats = {
-			measured_I: stats.measured_I,
-			measured_LRA: stats.measured_LRA,
-			measured_TP: stats.measured_TP,
-			measured_thresh: stats.measured_thresh,
-			measured_offset: stats.measured_offset,
-		};
-
-		// Prepare second pass with measured values
-		const secondPassFilter = buildLoudnormSecondPassOptions(
-			gate,
-			measuredParams,
-		);
+		const stats = parseLoudnormStats(this.stderrData);
 		const secondPassArgs = [
 			...globalSettings,
 			"-i",
 			input,
-			...secondPassFilter,
+			...buildLoudnormSecondPassOptions(gate, stats),
 			...trackSettings,
 			output,
 		];
