@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { getValidatedAudioOptions } from "@main/lib/ffmpeg/utils";
+import { getValidatedAudioOptions, type Stats } from "@main/lib/ffmpeg/utils";
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
@@ -29,12 +29,54 @@ vi.mock("@main/lib/ffmpeg/utils/buildLoudnormOptions", () => ({
 	buildLoudnormSecondPassOptions: vi.fn(),
 }));
 
+class TestTwoPassProcessManager extends TwoPassProcessManager {
+	/**
+	 * Seeds the stderr buffer the manager reads after the analysis pass.
+	 *
+	 * @param data - Raw stderr text handed to the parser.
+	 */
+	seedStderr(data: string): void {
+		this.stderrData = data;
+	}
+
+	/**
+	 * Widens the protected spawn wrapper so it can be spied on with full types.
+	 *
+	 * @param args - FFmpeg argv for one pass.
+	 * @returns The base implementation's promise.
+	 */
+	public override runProcessing(args: string[]): Promise<void> {
+		return super.runProcessing(args);
+	}
+}
+
+/**
+ * Creates a manager whose spawn wrapper is stubbed.
+ *
+ * @returns The instance and its typed `runProcessing` spy.
+ */
+function createManager() {
+	const manager = new TestTwoPassProcessManager();
+	const runProcessingSpy = vi
+		.spyOn(manager, "runProcessing")
+		.mockResolvedValue(undefined);
+	return { manager, runProcessingSpy };
+}
+
 describe("TwoPassProcessManager", () => {
-	let tpm: TwoPassProcessManager;
-	let runProcessingSpy: ReturnType<typeof vi.fn>;
+	let tpm: TestTwoPassProcessManager;
+	let runProcessingSpy: ReturnType<typeof createManager>["runProcessingSpy"];
 
 	const stderrData =
 		'{"input_i": "-20.0", "input_lra": "5.0", "input_tp": "-2.0", "input_thresh": "-30.0", "target_offset": "-1.0"}';
+
+	const EXPECTED_STATS: Stats = {
+		measured_I: -20,
+		measured_LRA: 5,
+		measured_TP: -2,
+		measured_thresh: -30,
+		measured_offset: -1,
+	};
 
 	const baseOptions = {
 		input: "input.flac",
@@ -48,22 +90,16 @@ describe("TwoPassProcessManager", () => {
 		signal: new AbortController().signal,
 	};
 
-	const mockstderrData = (stderr: string) => {
-		return runProcessingSpy.mockImplementationOnce(async () => {
-			(tpm as unknown as { stderrData: string }).stderrData = stderr;
+	const mockstderrData = (stderr: string) =>
+		runProcessingSpy.mockImplementationOnce(async () => {
+			tpm.seedStderr(stderr);
 		});
-	};
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		tpm = new TwoPassProcessManager();
-		runProcessingSpy = vi
-			.spyOn(
-				tpm as unknown as { runProcessing: (args: string[]) => Promise<void> },
-				"runProcessing",
-			)
-			.mockResolvedValue(undefined);
-
+		const created = createManager();
+		tpm = created.manager;
+		runProcessingSpy = created.runProcessingSpy;
 		vi.mocked(buildLoudnormFirstPassOptions).mockReturnValue([
 			"-af",
 			"loudnorm=print_format=json",
@@ -118,13 +154,7 @@ describe("TwoPassProcessManager", () => {
 			await tpm.run(baseOptions);
 			expect(buildLoudnormSecondPassOptions).toHaveBeenCalledWith(
 				baseOptions.gate,
-				{
-					measured_I: "-20.0",
-					measured_LRA: "5.0",
-					measured_TP: "-2.0",
-					measured_thresh: "-30.0",
-					measured_offset: "-1.0",
-				},
+				EXPECTED_STATS,
 			);
 		});
 
@@ -174,14 +204,8 @@ describe("TwoPassProcessManager", () => {
 			mockstderrData(stderr);
 			await tpm.run(baseOptions);
 			expect(buildLoudnormSecondPassOptions).toHaveBeenCalledWith(
-				expect.anything(),
-				{
-					measured_I: "-20.0",
-					measured_LRA: "5.0",
-					measured_TP: "-2.0",
-					measured_thresh: "-30.0",
-					measured_offset: "-1.0",
-				},
+				baseOptions.gate,
+				EXPECTED_STATS,
 			);
 		});
 
@@ -196,14 +220,8 @@ describe("TwoPassProcessManager", () => {
 			mockstderrData(stderr);
 			await tpm.run(baseOptions);
 			expect(buildLoudnormSecondPassOptions).toHaveBeenCalledWith(
-				expect.anything(),
-				{
-					measured_I: "-20.0",
-					measured_LRA: "5.0",
-					measured_TP: "-2.0",
-					measured_thresh: "-30.0",
-					measured_offset: "-1.0",
-				},
+				baseOptions.gate,
+				EXPECTED_STATS,
 			);
 		});
 
@@ -235,7 +253,7 @@ describe("TwoPassProcessManager", () => {
 
 		it("should throw if second pass fails", async () => {
 			const errorMessage = "Second pass failed";
-			mockstderrData('{"input_i": "-20.0"}');
+			mockstderrData(stderrData);
 			runProcessingSpy.mockRejectedValueOnce(new Error(errorMessage));
 			await expect(tpm.run(baseOptions)).rejects.toThrow(errorMessage);
 		});
@@ -255,6 +273,39 @@ describe("TwoPassProcessManager", () => {
 				.mockImplementation(() => {});
 			tpm.kill("SIGTERM");
 			expect(superKillSpy).toHaveBeenCalledWith("SIGTERM");
+		});
+	});
+
+	describe("run - stats validation", () => {
+		it("rejects an incomplete summary and never starts the second pass", async () => {
+			mockstderrData('{"input_i": "-20.0"}');
+			await expect(tpm.run(baseOptions)).rejects.toThrow(
+				/Invalid loudnorm stats/,
+			);
+			expect(runProcessingSpy).toHaveBeenCalledTimes(1);
+			expect(buildLoudnormSecondPassOptions).not.toHaveBeenCalled();
+		});
+
+		it("rejects a measurement carrying filtergraph syntax", async () => {
+			mockstderrData(
+				'{"input_i": "-20:linear=0", "input_lra": "5.0", "input_tp": "-2.0", "input_thresh": "-30.0", "target_offset": "-1.0"}',
+			);
+			await expect(tpm.run(baseOptions)).rejects.toThrow(
+				/Invalid loudnorm stats/,
+			);
+			expect(runProcessingSpy).toHaveBeenCalledTimes(1);
+			expect(buildLoudnormSecondPassOptions).not.toHaveBeenCalled();
+		});
+
+		it("rejects a non-finite measurement", async () => {
+			mockstderrData(
+				'{"input_i": "-inf", "input_lra": "5.0", "input_tp": "-2.0", "input_thresh": "-30.0", "target_offset": "-1.0"}',
+			);
+			await expect(tpm.run(baseOptions)).rejects.toThrow(
+				/Invalid loudnorm stats/,
+			);
+			expect(runProcessingSpy).toHaveBeenCalledTimes(1);
+			expect(buildLoudnormSecondPassOptions).not.toHaveBeenCalled();
 		});
 	});
 });
