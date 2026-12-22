@@ -22,6 +22,7 @@ import {
 	MIN_CONCURRENCY,
 } from "@shared/constants";
 import { getValidSettings } from "@tests/factories";
+import { expectSuccess } from "@tests/utils";
 import {
 	audioFilterConfigSchema,
 	FILTER_NAMES,
@@ -237,11 +238,16 @@ describe("settingsSchema", () => {
 			...validSettings,
 			audio: {
 				...validSettings.audio,
-				filterOptions: { I: "-24", LRA: 7, linear: true },
+				audioFilter: "dynaudnorm",
+				filterOptions: { channels: "all", framelen: 500, coupling: true },
 			},
 		};
-		const result = settingsSchema.safeParse(valid);
-		expect(result.success).toBe(true);
+		const data = expectSuccess(settingsSchema.safeParse(valid));
+		expect(data.audio.filterOptions).toEqual({
+			channels: "all",
+			framelen: 500,
+			coupling: true,
+		});
 	});
 
 	it("accepts codecOptions with string, number, and boolean values", () => {
