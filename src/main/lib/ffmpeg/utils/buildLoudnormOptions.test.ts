@@ -19,8 +19,8 @@ import { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 import {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
-	type Stats,
 } from "./buildLoudnormOptions";
+import type { Stats } from "./loudnormStats";
 
 const STATS: Stats = {
 	measured_I: -23.5,
@@ -79,5 +79,22 @@ describe("buildLoudnormSecondPassOptions", () => {
 			"-af",
 			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:linear=1:I=-24:LRA=7",
 		]);
+	});
+});
+
+describe("buildLoudnormSecondPassOptions - spawn-boundary guard", () => {
+	const gate = getValidatedAudioOptions({
+		audioFilter: "loudnorm",
+		filterOptions: { I: -24, LRA: 7 },
+	});
+
+	it.each([
+		["NaN", Number.NaN],
+		["positive infinity", Number.POSITIVE_INFINITY],
+		["negative infinity", Number.NEGATIVE_INFINITY],
+	])("rejects %s before assembling argv", (_label, value) => {
+		expect(() =>
+			buildLoudnormSecondPassOptions(gate, { ...STATS, measured_I: value }),
+		).toThrow(/must be a finite number/);
 	});
 });

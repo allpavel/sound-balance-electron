@@ -237,10 +237,11 @@ describe("settingsRepository", () => {
 				compression_level: 5,
 				reservoir: false,
 			};
+			validSettings.audio.audioFilter = "dynaudnorm";
 			validSettings.audio.filterOptions = {
-				I: "-24",
-				LRA: 7,
-				linear: true,
+				channels: "all",
+				framelen: 500,
+				coupling: true,
 			};
 			await settingsRepository.saveSettings(validSettings);
 			expect(await settingsRepository.getSettings()).toEqual({

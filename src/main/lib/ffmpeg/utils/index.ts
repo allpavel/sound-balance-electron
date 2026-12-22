@@ -25,8 +25,8 @@ export { getValidatedAudioOptions } from "./audioOptionsGate.fixtures";
 export {
 	buildLoudnormFirstPassOptions,
 	buildLoudnormSecondPassOptions,
-	type Stats,
 } from "./buildLoudnormOptions";
+export { parseLoudnormStats, type Stats } from "./loudnormStats";
 export {
 	normalizeFfmpegInput,
 	normalizeFfmpegLine,

@@ -21,6 +21,7 @@ import { INITIALSETTINGS } from "@main/constants";
 import { getGlobalSettings, getTrackSettings } from "@main/lib/ffmpeg";
 import {
 	buildLoudnormSecondPassOptions,
+	parseLoudnormStats,
 	type Stats,
 } from "@main/lib/ffmpeg/utils";
 import type {
@@ -149,6 +150,18 @@ describe("spawn boundary (FE-147-T2)", () => {
 		};
 		// Hand-written expectation: the measured_* keys use the upstream
 		// names (§47), and the record pairs follow the fixed linear key.
+		expect(buildLoudnormSecondPassOptions(gate, stats)).toEqual([
+			"-af",
+			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:linear=1:I=-24:LRA=7",
+		]);
+	});
+
+	it("two pass: quoted stderr measurements are decoded before argv assembly", () => {
+		const gate = requireValid(validateAudioOptions(AUDIO));
+		const stats = parseLoudnormStats(
+			'{"input_i": "-20.0", "input_lra": "5.0", "input_tp": "-2.0", "input_thresh": "-30.0", "target_offset": "-1.0"}',
+		);
+
 		expect(buildLoudnormSecondPassOptions(gate, stats)).toEqual([
 			"-af",
 			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:linear=1:I=-24:LRA=7",
