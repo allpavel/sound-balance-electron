@@ -146,13 +146,14 @@ describe("spawn boundary (FE-147-T2)", () => {
 			measured_LRA: 5,
 			measured_TP: -2,
 			measured_thresh: -30,
-			measured_offset: -1,
+			target_offset: -1,
 		};
-		// Hand-written expectation: the measured_* keys use the upstream
-		// names (§47), and the record pairs follow the fixed linear key.
+		// Hand-written expectation: measured_* keep the upstream option names,
+		// the decoded offset follows them under `offset`, and the user record
+		// pairs follow the fixed linear key.
 		expect(buildLoudnormSecondPassOptions(gate, stats)).toEqual([
 			"-af",
-			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:linear=1:I=-24:LRA=7",
+			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:offset=-1:linear=1:I=-24:LRA=7",
 		]);
 	});
 
@@ -161,10 +162,9 @@ describe("spawn boundary (FE-147-T2)", () => {
 		const stats = parseLoudnormStats(
 			'{"input_i": "-20.0", "input_lra": "5.0", "input_tp": "-2.0", "input_thresh": "-30.0", "target_offset": "-1.0"}',
 		);
-
 		expect(buildLoudnormSecondPassOptions(gate, stats)).toEqual([
 			"-af",
-			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:linear=1:I=-24:LRA=7",
+			"loudnorm=measured_I=-20:measured_LRA=5:measured_TP=-2:measured_thresh=-30:offset=-1:linear=1:I=-24:LRA=7",
 		]);
 	});
 

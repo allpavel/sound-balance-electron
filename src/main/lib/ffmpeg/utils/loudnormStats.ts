@@ -29,7 +29,7 @@ export type Stats = {
 	measured_LRA: number;
 	measured_TP: number;
 	measured_thresh: number;
-	measured_offset: number;
+	target_offset: number;
 };
 
 /**
@@ -42,7 +42,7 @@ export const MEASUREMENT_KEYS: readonly (keyof Stats)[] = Object.freeze([
 	"measured_LRA",
 	"measured_TP",
 	"measured_thresh",
-	"measured_offset",
+	"target_offset",
 ]);
 
 /**
@@ -79,6 +79,14 @@ const measurementSchema = z
 	// Infinity. This refine makes finiteness independent of the union branch.
 	.refine((value) => Number.isFinite(value), "expected a finite number");
 
+const OFFSET_MIN = -99;
+const OFFSET_MAX = 99;
+
+const offsetSchema = measurementSchema.refine(
+	(value) => value >= OFFSET_MIN && value <= OFFSET_MAX,
+	`expected a number between ${OFFSET_MIN} and ${OFFSET_MAX}`,
+);
+
 // Two key families are accepted: the analysis pass emits input_* /
 // target_offset; measured_* is the legacy alias family. Per-key precedence
 // (input_* wins) reproduces the previous `??` semantics exactly.
@@ -89,19 +97,19 @@ const statsSchema = z
 		input_lra: measurementSchema.optional(),
 		input_tp: measurementSchema.optional(),
 		input_thresh: measurementSchema.optional(),
-		target_offset: measurementSchema.optional(),
+		target_offset: offsetSchema.optional(),
 		measured_I: measurementSchema.optional(),
 		measured_LRA: measurementSchema.optional(),
 		measured_TP: measurementSchema.optional(),
 		measured_thresh: measurementSchema.optional(),
-		measured_offset: measurementSchema.optional(),
+		measured_offset: offsetSchema.optional(),
 	})
 	.transform((raw, ctx) => {
 		const measured_I = raw.input_i ?? raw.measured_I;
 		const measured_LRA = raw.input_lra ?? raw.measured_LRA;
 		const measured_TP = raw.input_tp ?? raw.measured_TP;
 		const measured_thresh = raw.input_thresh ?? raw.measured_thresh;
-		const measured_offset = raw.target_offset ?? raw.measured_offset;
+		const target_offset = raw.target_offset ?? raw.measured_offset;
 
 		// Narrowing strategy: each alias pair is resolved into a const so that a
 		// single combined undefined check narrows all five to `number`. This
@@ -111,7 +119,7 @@ const statsSchema = z
 			measured_LRA === undefined ||
 			measured_TP === undefined ||
 			measured_thresh === undefined ||
-			measured_offset === undefined
+			target_offset === undefined
 		) {
 			ctx.addIssue({
 				code: "custom",
@@ -126,7 +134,7 @@ const statsSchema = z
 			measured_LRA,
 			measured_TP,
 			measured_thresh,
-			measured_offset,
+			target_offset,
 		};
 	});
 

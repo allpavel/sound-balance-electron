@@ -43,14 +43,21 @@ export const buildLoudnormFirstPassOptions = (
  * @param gate - Successfully validated audio options.
  * @param stats - First-pass measurements (see {@link Stats}).
  * @returns `["-af", "loudnorm=measured_…:linear=1:<options>"]`.
+ * @throws When a measurement is missing or not a finite number.
  */
 export const buildLoudnormSecondPassOptions = (
 	gate: ValidatedAudioOptions,
 	stats: Stats,
 ): readonly string[] => {
 	assertFiniteStats(stats);
+
+	const offsetPairs = Object.hasOwn(gate.audio.filterOptions, "offset")
+		? []
+		: [`offset=${stats.target_offset}`];
+
 	const filterArgs: string[] = [
 		...SERIALIZED_MEASUREMENT_KEYS.map((key) => `${key}=${stats[key]}`),
+		...offsetPairs,
 		"linear=1",
 		...gate.fragments.filterPairs,
 	];

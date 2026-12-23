@@ -75,7 +75,7 @@ describe("TwoPassProcessManager", () => {
 		measured_LRA: 5,
 		measured_TP: -2,
 		measured_thresh: -30,
-		measured_offset: -1,
+		target_offset: -1,
 	};
 
 	const baseOptions = {
