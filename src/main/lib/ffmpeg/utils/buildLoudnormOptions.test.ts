@@ -27,7 +27,7 @@ const STATS: Stats = {
 	measured_LRA: 6.8,
 	measured_TP: -1.2,
 	measured_thresh: -30,
-	measured_offset: 0.5,
+	target_offset: 0.5,
 };
 
 describe("buildLoudnormFirstPassOptions", () => {
@@ -66,7 +66,7 @@ describe("buildLoudnormFirstPassOptions", () => {
 });
 
 describe("buildLoudnormSecondPassOptions", () => {
-	it("builds the application pass with the upstream measured_* keys", () => {
+	it("builds the application pass with the measured_* keys and the derived offset", () => {
 		expect(
 			buildLoudnormSecondPassOptions(
 				getValidatedAudioOptions({
@@ -77,7 +77,73 @@ describe("buildLoudnormSecondPassOptions", () => {
 			),
 		).toEqual([
 			"-af",
-			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:linear=1:I=-24:LRA=7",
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:offset=0.5:linear=1:I=-24:LRA=7",
+		]);
+	});
+});
+
+describe("buildLoudnormSecondPassOptions - offset precedence", () => {
+	it("emits the derived offset when the user set no options", () => {
+		expect(
+			buildLoudnormSecondPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: {},
+				}),
+				STATS,
+			),
+		).toEqual([
+			"-af",
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:offset=0.5:linear=1",
+		]);
+	});
+
+	it("keeps an explicit user offset and drops the derived one", () => {
+		expect(
+			buildLoudnormSecondPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: { I: -24, offset: -3 },
+				}),
+				STATS,
+			),
+		).toEqual([
+			"-af",
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:linear=1:I=-24:offset=-3",
+		]);
+	});
+
+	// An explicit 0 is a user decision, not an absent value: a truthiness
+	// check would silently re-apply the measurement.
+	it("treats an explicit offset=0 as a user decision", () => {
+		expect(
+			buildLoudnormSecondPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: { offset: 0 },
+				}),
+				STATS,
+			),
+		).toEqual([
+			"-af",
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:linear=1:offset=0",
+		]);
+	});
+
+	// Symmetric trap on the measurement side: a decoded 0 must be emitted,
+	// not treated as "nothing to apply".
+	it("emits a zero measurement offset explicitly", () => {
+		expect(
+			buildLoudnormSecondPassOptions(
+				getValidatedAudioOptions({
+					audioFilter: "loudnorm",
+					filterOptions: {},
+				}),
+				{ ...STATS, target_offset: 0 },
+			),
+		).toEqual([
+			"-af",
+			"loudnorm=measured_I=-23.5:measured_LRA=6.8:measured_TP=-1.2:measured_thresh=-30:offset=0:linear=1",
 		]);
 	});
 });
