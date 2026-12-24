@@ -33,6 +33,13 @@ export type LoudnormTwoPassOptions = {
 };
 
 export class TwoPassProcessManager extends BaseProcess {
+	/**
+	 * Runs the loudnorm analysis pass, then the application pass.
+	 *
+	 * @param options - Paths, argv fragments, validated gate and abort signal.
+	 * @throws When aborted before the analysis pass, aborted between the
+	 *   passes, or when a pass or the stats decode fails.
+	 */
 	async run(options: LoudnormTwoPassOptions): Promise<void> {
 		const { input, output, globalSettings, trackSettings, gate, signal } =
 			options;
@@ -54,6 +61,10 @@ export class TwoPassProcessManager extends BaseProcess {
 		];
 		// Run first pass
 		await this.runProcessing(firstPassArgs);
+
+		if (signal.aborted) {
+			throw new Error("Processing aborted between loudnorm passes");
+		}
 
 		const stats = parseLoudnormStats(this.stderrData);
 		const secondPassArgs = [
