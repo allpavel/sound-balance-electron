@@ -181,16 +181,31 @@ describe("TwoPassProcessManager", () => {
 	});
 
 	describe("run - abort signal", () => {
-		it("should throw immediately if signal is already aborted", async () => {
-			const ac = new AbortController();
-			ac.abort();
-			const options = { ...baseOptions, signal: ac.signal };
-			await expect(tpm.run(options)).rejects.toThrow(
-				"Processing aborted before start",
-			);
-			expect(runProcessingSpy).not.toHaveBeenCalled();
-			expect(buildLoudnormFirstPassOptions).not.toHaveBeenCalled();
-		});
+		it.each([
+			["complete summary", stderrData],
+			["unusable stderr", "No stats"],
+		])(
+			"rejects between the passes when aborted during pass 1 (%s)",
+			async (_label, stderr) => {
+				const controller = new AbortController();
+				const pass1 = Promise.withResolvers<void>();
+				runProcessingSpy.mockImplementationOnce(() => pass1.promise);
+
+				const runPromise = tpm.run({
+					...baseOptions,
+					signal: controller.signal,
+				});
+				controller.abort();
+				tpm.seedStderr(stderr);
+				pass1.resolve();
+
+				await expect(runPromise).rejects.toThrow(
+					"Processing aborted between loudnorm passes",
+				);
+				expect(runProcessingSpy).toHaveBeenCalledTimes(1);
+				expect(buildLoudnormSecondPassOptions).not.toHaveBeenCalled();
+			},
+		);
 	});
 
 	describe("run - stats extraction", () => {
